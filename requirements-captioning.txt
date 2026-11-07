@@ -1,0 +1,23 @@
+# Laptop venv for the skills' helper scripts: Gemini captioning and review,
+# dataset diagnostics, fal.ai inference, and the RunPod control plane.
+#   python3 -m venv .venv-captioning
+#   .venv-captioning/bin/pip install -r requirements-captioning.txt -r scripts/remote/requirements.txt
+# Training itself does not use this venv (see SETUP.md). scripts/merge_loras.py
+# needs torch, which is not listed here.
+
+# Gemini captioning, sample review, diagnostics
+google-genai==1.73.1
+pillow==12.2.0
+pyyaml==6.0.3
+tqdm==4.70.1
+opencv-python-headless==4.13.0.92
+
+# fal.ai inference (scripts/fal/)
+fal-client==1.0.0
+
+# .env loading, HTTP
+python-dotenv==1.2.2
+requests==2.34.2
+
+# RunPod control plane (scripts/remote/; also pinned loosely in scripts/remote/requirements.txt)
+runpod==1.12.0

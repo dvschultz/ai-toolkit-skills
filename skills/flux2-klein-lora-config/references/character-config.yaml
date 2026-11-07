@@ -1,0 +1,90 @@
+---
+# CUSTOMIZE the `name` to match the character
+job: extension
+config:
+  name: "flux2_klein_9b_<CHARACTER>_character_v1"
+  process:
+    - type: 'sd_trainer'
+      training_folder: "output"
+      device: cuda:0
+      # CUSTOMIZE: leetspeak token. Use the SAME trigger as your Flux.2-dev
+      # run if you want apples-to-apples comparison.
+      trigger_word: "<TRIGGER>"
+      network:
+        type: "lora"
+        linear: 16
+        linear_alpha: 16
+      save:
+        dtype: float16
+        save_every: 250
+        max_step_saves_to_keep: 4
+        push_to_hub: false
+      datasets:
+        # Point to the SAME dataset as your Flux.2-dev run for fair
+        # comparison if you've already trained on dev.
+        - folder_path: "<DATASET_PATH>"
+          caption_ext: "txt"
+          caption_dropout_rate: 0.05
+          shuffle_tokens: false
+          cache_latents_to_disk: true
+          resolution: [ 512, 768, 1024, 1280 ]
+      train:
+        batch_size: 4
+        steps: 1500
+        gradient_accumulation_steps: 1
+        train_unet: true
+        train_text_encoder: false
+        gradient_checkpointing: true  # DOP nearly doubles memory use
+        noise_scheduler: "flowmatch"
+        timestep_type: "weighted"  # Klein-specific
+        optimizer: "adamw8bit"
+        lr: 1e-4
+
+        # DOP preserves the base "person" prior so the character works
+        # across styles. CUSTOMIZE diff_output_preservation_class via
+        # dop-class-advisor if the character isn't a person (e.g.
+        # "creature", "robot"). multiplier 1.0 is the standard.
+        diff_output_preservation: true
+        diff_output_preservation_class: "person"
+        diff_output_preservation_multiplier: 1.0
+
+        ema_config:
+          use_ema: true
+          ema_decay: 0.99
+
+        dtype: bf16
+      model:
+        name_or_path: "black-forest-labs/FLUX.2-klein-base-9B"
+        arch: "flux2_klein_9b"
+        quantize: false        # 95GB headroom
+        quantize_te: false
+        qtype: "qfloat8"
+        model_kwargs:
+          match_target_res: false  # Klein-specific
+      sample:
+        sampler: "flowmatch"
+        sample_every: 250
+        width: 1024
+        height: 1024
+        # Cross-style generalization tests. SAME prompts as your Flux.2-dev
+        # config so you can diff results directly. Goal: trigger should
+        # render the character recognizably across diverse styles/media.
+        prompts:
+          - "[trigger] in a watercolor painting, sitting in a sunlit garden"
+          - "[trigger] as a comic book character, bold outlines, dynamic pose"
+          - "[trigger] photorealistic portrait, studio lighting, white background"
+          - "[trigger] in an oil painting, renaissance style, dramatic lighting"
+          - "[trigger] anime style, cherry blossoms in the background"
+          - "[trigger] street photography, walking through a rainy city at night"
+          - "[trigger] in a pencil sketch, cross-hatching, on aged paper"
+          - "[trigger] pop art style, bright colors, halftone dots"
+          - "[trigger] cyberpunk scene, neon lights, futuristic city"
+          - "[trigger] in a pixar-style 3d render, soft lighting"
+        neg: ""
+        seed: 42
+        walk_seed: true
+        guidance_scale: 4
+        sample_steps: 20
+meta:
+  name: "[name]"
+  version: '1.0'

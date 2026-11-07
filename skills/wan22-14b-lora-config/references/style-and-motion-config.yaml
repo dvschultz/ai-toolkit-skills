@@ -1,0 +1,147 @@
+---
+# Wan 2.2 14B T2V — STYLE+MOTION combined LoRA preset (melt-motion v2 pattern)
+#
+# Use when: dataset is video clips with both a recurring motion AND a
+# recurring visual signature, and you want one LoRA encoding both. The
+# inverse caption discipline from motion-only — minimal captions describing
+# only count+arrangement of generic "forms" mean the visual signature
+# (texture, palette, surface, background) binds to the trigger ALONGSIDE
+# the motion.
+#
+# What the trigger encodes:
+#   - the motion arc
+#   - the visual aesthetic itself (texture, palette, background, etc.)
+#   - any color drift / temporal evolution beyond the motion
+#
+# What stays promptable (described in captions):
+#   - count: a single, two, three, several, paired, clustered
+#   - position / arrangement: upright, side-by-side, centered, scattered
+#   - relative size: equal, mixed, the left taller, etc.
+#
+# At inference:
+#   "<trigger>" alone → produces a trained-aesthetic subject doing the trained motion
+#   "two forms, <trigger>" → two trained-aesthetic subjects doing the motion
+#   "a person, <trigger>" → likely overrides "person" with the trained
+#                           subject family (the trigger imposes its visual signature)
+#
+# IMPORTANT: rank 64 (vs motion-only's rank 32). The trigger now encodes
+# both motion AND visual signature. Rank 32 would underbake the visual
+# half. Rank 96+ is reasonable if rank 64 underfits — usually visible
+# in samples around step 2500-3500 if the aesthetic looks washed out.
+#
+# Hardware target: ~95 GB VRAM with quantize:true. NOTE: the original
+# melt-motion v2 had to drop to single bucket [512] because [512, 720] OOM'd
+# at rank 64. If your source clips are all the same resolution, single
+# bucket is fine; if heterogeneous, may need to pre-resize.
+#
+# Compose with: video-lora-dataset-prep + ai-toolkit-gemini-captioner
+# (motion-first-frame mode but with MINIMAL captions — describe only
+# count and arrangement; let everything else bind to trigger).
+job: extension
+config:
+  name: "<NAME>_style_motion_wan22_v1"
+  process:
+    - type: 'sd_trainer'
+      training_folder: "output"
+      device: cuda:0
+      # CUSTOMIZE: leetspeak token. Captions end with this token literally.
+      trigger_word: "<TRIGGER>"
+      network:
+        type: "lora"
+        # rank 64 — combined style+motion needs more capacity than motion alone.
+        linear: 64
+        linear_alpha: 64
+      save:
+        dtype: float16
+        save_every: 250
+        max_step_saves_to_keep: 6
+      datasets:
+        # CUSTOMIZE the path. Use a SEPARATE captions directory from any
+        # motion-only run on the same clips — captions differ.
+        - folder_path: "<DATASET_PATH>"
+          caption_ext: "txt"
+          caption_dropout_rate: 0.0
+          num_frames: 81
+          # SINGLE BUCKET — was [512, 720] but 720 OOM'd at rank 64 even
+          # with quantize. If your source is all same resolution and ≤720,
+          # single 512 bucket trains everything at lower res but fits.
+          # If your source is mostly 1080p, this is fine — they all bucket
+          # the same.
+          resolution: [ 512 ]
+      train:
+        batch_size: 1
+        # 5500 steps for combined runs (motion alone is 5000). Combined
+        # commitment needs more time than motion alone.
+        # Watch checkpoints from step 3500 onward — that's where the
+        # visual signature typically locks in alongside motion.
+        steps: 5500
+        gradient_accumulation: 1
+        train_unet: true
+        train_text_encoder: false
+        gradient_checkpointing: true
+        noise_scheduler: "flowmatch"
+        timestep_type: 'linear'
+        optimizer: "adamw8bit"
+        lr: 1e-4
+        optimizer_params:
+          weight_decay: 1e-4
+        dtype: bf16
+        switch_boundary_every: 10
+        cache_text_embeddings: true
+      model:
+        name_or_path: "ai-toolkit/Wan2.2-T2V-A14B-Diffusers-bf16"
+        arch: 'wan22_14b'
+        # quantize required at 95GB for combined runs.
+        quantize: true
+        qtype: "qfloat8"
+        quantize_te: true
+        qtype_te: "qfloat8"
+        low_vram: false
+        model_kwargs:
+          train_high_noise: true
+          train_low_noise: true
+      sample:
+        sampler: "flowmatch"
+        sample_every: 500
+        width: 832
+        height: 480
+        num_frames: 81
+        fps: 16
+        # Style+motion sample matrix tests:
+        # 1. Trigger alone → should produce trained-aesthetic + trained-motion
+        # 2. Count-only prompts → should produce N trained-aesthetic doing the motion
+        # 3. OOD subject prompts → trigger likely overrides subject; this
+        #    is the diagnostic for "how locked-in is the visual signature"
+        # 4. Baseline (no trigger) → should look like normal Wan 2.2
+        # CUSTOMIZE the OOD subjects to test what you care about.
+        prompts:
+          # ── trigger encodes everything: minimal prompts are enough ──
+          - "[trigger]"
+          - "two forms, [trigger]"
+          - "a single tall form, [trigger]"
+          - "three clustered forms, [trigger]"
+          - "two upright forms side-by-side, [trigger]"
+          - "a wide compact form centered, [trigger]"
+
+          # ── OOD prompts — what does the trigger do over different subjects? ──
+          # Trigger has the visual signature baked in, so these likely
+          # come back as trained-aesthetic-rendered versions of the
+          # prompt subject (or override the subject entirely). Use these
+          # to gauge how opinionated the trigger is.
+          - "a person, [trigger]"
+          - "a tree, [trigger]"
+          - "a building, [trigger]"
+
+          # ── baseline (no trigger) — should look like normal Wan 2.2.
+          # Drift toward trained aesthetic here = bleed (unlikely with
+          # caption_dropout_rate: 0.0 but worth checking) ──
+          - "two upright forms"
+          - "a single tall form"
+        neg: ""
+        seed: 42
+        walk_seed: true
+        guidance_scale: 3.5
+        sample_steps: 25
+meta:
+  name: "[name]"
+  version: '1.0'

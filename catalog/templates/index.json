@@ -1,0 +1,12 @@
+{
+  "$comment": "Proven config templates. A template applies to runs with this baseModelId (an id in catalog/models.json) and goal. Start a config from it and write down a reason for every departure. {{...}} values are per run.",
+  "templates": [
+    {
+      "id": "krea2-style",
+      "file": "krea2-style.yaml",
+      "baseModelId": "krea2",
+      "goal": "style",
+      "provenance": "Consensus of 12 proven Krea 2 style runs (rank 32, lr 1.5e-4, 3000 steps, EMA 0.99); full precision fit an 80 GB H100 at batch 2 up to 1024 px in 5 of them."
+    }
+  ]
+}

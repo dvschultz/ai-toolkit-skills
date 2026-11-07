@@ -1,0 +1,463 @@
+{
+  "$comment": "Base-model catalog: hub repo, ai-toolkit arch, license, minimum VRAM, fal deploy base, supported goals and notes per model, plus RunPod GPU cards and their rates. License facts come from the ai-toolkit skills and lessons (source field); the Hugging Face model card wins if they disagree. secPerStepH100 is a rough training-speed baseline for cost estimates; speedFactor multiplies it per card (higher = slower). Where each number comes from, and which are still placeholders, is in catalog/SOURCES.md: GPU hourlyUsd is the RunPod Secure Cloud on-demand rate read 2026-11-04 (MAXQ is a conservative stand-in, see $placeholder); speedFactor and most secPerStepH100 values are unverified placeholders. maxGpus caps the GPU count per pod for a model (absent = 1): a pod with N GPUs trains data-parallel via accelerate, bills N x hourlyUsd, and a step takes multiGpuStepFactor x the 1-GPU time (placeholder like the speeds). No multi-GPU run has been verified on a real pod yet, so caps stay low.",
+  "version": 1,
+  "gpus": [
+    {
+      "alias": "MAXQ",
+      "label": "RTX PRO 6000 Max-Q (96 GB)",
+      "vramGb": 96,
+      "hourlyUsd": 2.49,
+      "$placeholder": "RunPod's public pricing does not list the Max-Q variant. 2.49 is the RTX PRO 6000 Secure Cloud rate (runpod.io/gpu-models/rtx-pro-6000, 2026-11-04), used as an upper bound so a cost estimate can't run low. Third-party trackers show the Max-Q at ~$1.64/h on Community Cloud. Replace with the Secure rate RunPod's console shows. See catalog/SOURCES.md.",
+      "speedFactor": 1.3,
+      "fallback": [
+        "A100",
+        "A100 SXM"
+      ]
+    },
+    {
+      "alias": "A6000",
+      "label": "RTX A6000 (48 GB)",
+      "vramGb": 48,
+      "hourlyUsd": 0.59,
+      "speedFactor": 2.2,
+      "fallback": [
+        "RTX 6000 ADA",
+        "L40S"
+      ]
+    },
+    {
+      "alias": "RTX 6000 ADA",
+      "label": "RTX 6000 Ada (48 GB)",
+      "vramGb": 48,
+      "hourlyUsd": 0.99,
+      "speedFactor": 1.7,
+      "fallback": [
+        "L40S",
+        "A6000"
+      ]
+    },
+    {
+      "alias": "L40S",
+      "label": "L40S (48 GB)",
+      "vramGb": 48,
+      "hourlyUsd": 1.09,
+      "speedFactor": 1.6,
+      "fallback": [
+        "L40",
+        "RTX 6000 ADA"
+      ]
+    },
+    {
+      "alias": "A100",
+      "label": "A100 80 GB PCIe",
+      "vramGb": 80,
+      "hourlyUsd": 1.79,
+      "speedFactor": 1.6,
+      "fallback": [
+        "A100 SXM",
+        "MAXQ"
+      ]
+    },
+    {
+      "alias": "A100 SXM",
+      "label": "A100 80 GB SXM",
+      "vramGb": 80,
+      "hourlyUsd": 1.79,
+      "speedFactor": 1.5,
+      "fallback": [
+        "A100",
+        "MAXQ"
+      ]
+    },
+    {
+      "alias": "H100",
+      "label": "H100 80 GB SXM",
+      "vramGb": 80,
+      "hourlyUsd": 3.99,
+      "speedFactor": 1.0,
+      "fallback": [
+        "H100 NVL",
+        "H100 PCIE",
+        "A100"
+      ]
+    },
+    {
+      "alias": "H200",
+      "label": "H200 (141 GB)",
+      "vramGb": 141,
+      "hourlyUsd": 5.29,
+      "speedFactor": 0.85,
+      "fallback": [
+        "H100 NVL"
+      ]
+    }
+  ],
+  "warmingHours": 0.75,
+  "multiGpuStepFactor": 1.1,
+  "models": [
+    {
+      "id": "flux2-klein-9b",
+      "label": "FLUX.2 Klein 9B (base)",
+      "arch": "flux2_klein_9b",
+      "hfRepo": "black-forest-labs/FLUX.2-klein-base-9B",
+      "license": {
+        "name": "Apache 2.0",
+        "commercial": true,
+        "url": "https://huggingface.co/black-forest-labs/FLUX.2-klein-base-9B"
+      },
+      "gatedHint": true,
+      "minVramGb": {
+        "unquantized": 80,
+        "quantized": 24
+      },
+      "falBase": "klein-9b",
+      "secPerStepH100": 3.5,
+      "maxGpus": 2,
+      "default": true,
+      "goals": [
+        "style",
+        "character",
+        "combined",
+        "edit"
+      ],
+      "notes": "Default for style and character LoRAs. Needs timestep_type: weighted and model_kwargs.match_target_res: false.",
+      "source": "ai-toolkit-lora-config/references/models.md:28,168; training-lessons MF-01"
+    },
+    {
+      "id": "flux2-klein-4b",
+      "label": "FLUX.2 Klein 4B (base)",
+      "arch": "flux2_klein_4b",
+      "hfRepo": "black-forest-labs/FLUX.2-klein-base-4B",
+      "license": {
+        "name": "Apache 2.0",
+        "commercial": true,
+        "url": "https://huggingface.co/black-forest-labs/FLUX.2-klein-base-4B"
+      },
+      "gatedHint": true,
+      "minVramGb": {
+        "unquantized": 48,
+        "quantized": 24
+      },
+      "falBase": null,
+      "secPerStepH100": 2.0,
+      "maxGpus": 2,
+      "goals": [
+        "style",
+        "character"
+      ],
+      "notes": "Smaller Klein; same required flags as 9B.",
+      "source": "ai-toolkit-lora-config/references/models.md:169"
+    },
+    {
+      "id": "flux2-dev",
+      "label": "FLUX.2 dev",
+      "arch": "flux2",
+      "hfRepo": "black-forest-labs/FLUX.2-dev",
+      "license": {
+        "name": "FLUX.2 [dev] Non-Commercial License",
+        "commercial": false,
+        "url": "https://huggingface.co/black-forest-labs/FLUX.2-dev"
+      },
+      "gatedHint": true,
+      "minVramGb": {
+        "unquantized": 80,
+        "quantized": 48
+      },
+      "falBase": "flux2-dev",
+      "secPerStepH100": 5.0,
+      "maxGpus": 2,
+      "goals": [
+        "style",
+        "character",
+        "edit"
+      ],
+      "notes": "Non-commercial unless you hold a commercial FLUX.2-dev license. LoRAs inherit the base license.",
+      "source": "ai-toolkit-lora-config/references/models.md:11; training-lessons MF-01"
+    },
+    {
+      "id": "qwen-image",
+      "label": "Qwen-Image",
+      "arch": "qwen_image",
+      "hfRepo": "Qwen/Qwen-Image",
+      "license": {
+        "name": "Apache 2.0",
+        "commercial": true,
+        "url": "https://huggingface.co/Qwen/Qwen-Image"
+      },
+      "gatedHint": false,
+      "minVramGb": {
+        "unquantized": 80,
+        "quantized": 24
+      },
+      "falBase": null,
+      "secPerStepH100": 3.0,
+      "maxGpus": 2,
+      "goals": [
+        "style",
+        "character"
+      ],
+      "notes": "Strongest text rendering of the set.",
+      "configTemplate": "config/examples/train_lora_qwen_image_24gb.yaml",
+      "source": "ai-toolkit-lora-config/references/models.md:170"
+    },
+    {
+      "id": "qwen-image-edit-2511",
+      "label": "Qwen-Image-Edit 2511",
+      "arch": "qwen_image_edit_plus",
+      "hfRepo": "Qwen/Qwen-Image-Edit-2511",
+      "license": {
+        "name": "Apache 2.0",
+        "commercial": true,
+        "url": "https://huggingface.co/Qwen/Qwen-Image-Edit-2511"
+      },
+      "gatedHint": false,
+      "minVramGb": {
+        "unquantized": 80,
+        "quantized": 48
+      },
+      "falBase": "qwen-edit-2511",
+      "secPerStepH100": 3.1,
+      "maxGpus": 2,
+      "goals": [
+        "edit"
+      ],
+      "notes": "Purpose-built for edits; hosted runtimes often need LoRA strength above 1.0.",
+      "configTemplate": "config/examples/train_lora_qwen_image_edit_2509_32gb.yaml",
+      "source": "ai-toolkit-lora-config/references/models.md:170; training-lessons MF-17 (s/step)"
+    },
+    {
+      "id": "qwen-image-2.1",
+      "label": "Qwen-Image 2.1",
+      "arch": "qwen_image_2",
+      "hfRepo": "Comfy-Org/Qwen-Image-2.1",
+      "license": {
+        "name": "Non-commercial",
+        "commercial": false,
+        "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1"
+      },
+      "gatedHint": false,
+      "minVramGb": {
+        "unquantized": 80,
+        "quantized": 48
+      },
+      "falBase": null,
+      "secPerStepH100": 2.3,
+      "maxGpus": 2,
+      "goals": [
+        "edit",
+        "style"
+      ],
+      "notes": "NON-COMMERCIAL license and no fal LoRA endpoint (Stage 6b unavailable for this base).",
+      "source": "training-lessons MF-04, MF-17"
+    },
+    {
+      "id": "zimage-base",
+      "label": "Z-Image (base)",
+      "arch": "zimage",
+      "hfRepo": "Tongyi-MAI/Z-Image",
+      "license": {
+        "name": "Apache 2.0",
+        "commercial": true,
+        "url": "https://huggingface.co/Tongyi-MAI/Z-Image"
+      },
+      "gatedHint": false,
+      "minVramGb": {
+        "unquantized": 48,
+        "quantized": 24
+      },
+      "falBase": null,
+      "secPerStepH100": 1.8,
+      "maxGpus": 2,
+      "goals": [
+        "style",
+        "character"
+      ],
+      "notes": "Cheap validation runs; buckets divisible by 32.",
+      "source": "ai-toolkit-lora-config/references/models.md:51,171"
+    },
+    {
+      "id": "chroma",
+      "label": "Chroma",
+      "arch": "chroma",
+      "hfRepo": "lodestones/Chroma",
+      "license": {
+        "name": "Apache 2.0",
+        "commercial": true,
+        "url": "https://huggingface.co/lodestones/Chroma"
+      },
+      "gatedHint": false,
+      "minVramGb": {
+        "unquantized": 48,
+        "quantized": 24
+      },
+      "falBase": null,
+      "secPerStepH100": 2.5,
+      "maxGpus": 2,
+      "goals": [
+        "style",
+        "character"
+      ],
+      "configTemplate": "config/examples/train_lora_chroma_24gb.yaml",
+      "source": "ai-toolkit-lora-config/references/models.md:76,173"
+    },
+    {
+      "id": "krea2",
+      "label": "Krea 2 (Raw, deploys to Turbo)",
+      "arch": "krea2",
+      "hfRepo": "krea/Krea-2-Raw",
+      "license": {
+        "name": "Krea 2 Community License v1 (2026-06-22)",
+        "commercial": "conditional",
+        "url": "https://huggingface.co/krea/Krea-2-Raw",
+        "textUrl": "https://cdn.jsdelivr.net/gh/krea-ai/krea-2@db3984fbc6e13b34c0064990fc2d95ac64d00058/assets/hf_samples/LICENSE.pdf",
+        "summary": "Commercial use of the model, its derivatives (LoRAs, fine-tunes) or outputs is allowed only if you and your affiliates have under US$1M total annual revenue (trailing 12 months); at or above that you need an enterprise licence from Krea before any commercial use (§2.3). Making LoRAs and fine-tunes is allowed (§2.1). Distributing a derivative requires: a copy of the licence, a model name that begins with \"Krea\" (e.g. \"Krea 2 <name>\"), the notice \"Krea 2 is licensed under the Krea 2 Community License Agreement. For more information, visit https://krea.ai/krea-2-licensing.\", a statement that you modified the model, and no implied Krea endorsement (§3.1–3.2). You own your outputs (§5.3). Anyone deploying it must run content filters (§4.2) and follow Krea's Acceptable Use Policy (§4.4). The licence is revocable; Krea may end it on 30 days' notice (§9.2). The Hugging Face repo is gated: accept the terms with the HF account used for training."
+      },
+      "gatedHint": true,
+      "minVramGb": {
+        "unquantized": 80,
+        "quantized": 48
+      },
+      "falBase": "krea2-turbo",
+      "secPerStepH100": 3.5,
+      "maxGpus": 2,
+      "goals": [
+        "style"
+      ],
+      "notes": "Trains on Raw, deploys on Turbo: decide MUSTs from endpoint renders, not training samples (Stage 6 gate a). Full precision (no transformer quantization) fit an 80 GB H100 at batch 2, up to 1024 px, rank 32-48, in 5 proven style runs; 8-bit fits the 48 GB minimum but is untested on that recipe.",
+      "source": "ai-toolkit-train/SKILL.md:246-249; scripts/fal/inference.py bases; licence: Krea 2 Community License PDF (license.textUrl); 80 GB fit: 5 of the 12 proven Krea 2 style configs"
+    },
+    {
+      "id": "flux1-kontext-dev",
+      "label": "FLUX.1 Kontext dev",
+      "arch": "flux_kontext",
+      "hfRepo": "black-forest-labs/FLUX.1-Kontext-dev",
+      "license": {
+        "name": "FLUX.1 [dev] Non-Commercial License",
+        "commercial": false,
+        "url": "https://huggingface.co/black-forest-labs/FLUX.1-Kontext-dev"
+      },
+      "gatedHint": true,
+      "minVramGb": {
+        "unquantized": 80,
+        "quantized": 24
+      },
+      "falBase": "flux-kontext",
+      "secPerStepH100": 3.0,
+      "maxGpus": 2,
+      "goals": [
+        "edit"
+      ],
+      "configTemplate": "config/examples/train_lora_flux_kontext_24gb.yaml",
+      "source": "ai-toolkit-lora-config/references/models.md:99,174"
+    },
+    {
+      "id": "wan22-14b-t2v",
+      "label": "Wan 2.2 14B (text to video)",
+      "arch": "wan22_14b",
+      "hfRepo": "ai-toolkit/Wan2.2-T2V-A14B-Diffusers-bf16",
+      "license": {
+        "name": "Apache 2.0",
+        "commercial": true,
+        "url": "https://huggingface.co/Wan-AI/Wan2.2-T2V-A14B"
+      },
+      "gatedHint": false,
+      "minVramGb": {
+        "unquantized": 80,
+        "quantized": 48
+      },
+      "falBase": null,
+      "secPerStepH100": 9.0,
+      "maxGpus": 1,
+      "goals": [
+        "motion"
+      ],
+      "notes": "Video; frames must fit 4k+1; gradient checkpointing required.",
+      "configTemplate": "config/examples/train_lora_wan22_14b_24gb.yaml",
+      "source": "ai-toolkit-lora-config/references/models.md:175; video-lora-dataset-prep frame-math"
+    },
+    {
+      "id": "minimax-h3",
+      "label": "MiniMax-H3 (text to video)",
+      "arch": "minimax_h3",
+      "hfRepo": "Comfy-Org/MiniMax-H3",
+      "license": {
+        "name": "MiniMax-H3 licence (PLACEHOLDER: not yet read; verify the terms before relying on this entry)",
+        "commercial": "check",
+        "url": "https://huggingface.co/Comfy-Org/MiniMax-H3",
+        "summary": "PLACEHOLDER: this catalog has not checked MiniMax-H3's licence. The model reference lists it as \"check per-use\". Read the licence on the model card before any commercial use of the model, its LoRAs or its outputs."
+      },
+      "gatedHint": false,
+      "minVramGb": {
+        "unquantized": 80,
+        "quantized": 80
+      },
+      "falBase": "minimax-h3",
+      "falRender": {
+        "kind": "video",
+        "endpoint": "minimax/h3/text-to-video/lora",
+        "script": "scripts/fal/h3_video_inference.py",
+        "usdPerSecond": {
+          "480P": 0.0625,
+          "768P": 0.075,
+          "2K": 0.1625,
+          "4K": 0.2
+        },
+        "resolutions": [
+          "480P",
+          "768P",
+          "2K",
+          "4K"
+        ],
+        "aspectRatios": [
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "durationSeconds": {
+          "min": 5,
+          "max": 10
+        },
+        "defaults": {
+          "resolution": "768P",
+          "aspectRatio": "4:3",
+          "durationSeconds": 5,
+          "scale": 2.75
+        },
+        "maxClips": 24,
+        "placeholder": "PLACEHOLDER: prices are from one endpoint inspection (training-lessons MF, 'Pricing/sec'); the aspect ratios and the 10 s maximum duration are not documented anywhere in ai-toolkit. Verify against fal's endpoint page before relying on the estimate."
+      },
+      "secPerStepH100": 21.0,
+      "goals": [
+        "motion"
+      ],
+      "notes": "Video, guidance-distilled: no guidance scale, negative prompt or step count at inference, so every fix lives in captions, checkpoint choice or LoRA scale (~2.4-2.75 on fal, not ~1.0-1.4). Frames on the 17n+5 grid; native canvas 1024x768 (4:3). Weights come from Comfy-Org/MiniMax-H3, not MiniMaxAI/MiniMax-H3. GPU memory and speed are PLACEHOLDERS from one H200 run (70.7 of 143 GB at 107 frames, ~18 s/step); quantization is a no-op (weights ship pre-quantized), so both figures are the same. Deploy renders are video clips priced per second of output.",
+      "source": "ai-toolkit-lora-config/references/models.md:109-123,176; ai-toolkit-fal-inference/SKILL.md:352-383; training-lessons MF (H3 config facts, fal endpoint, pricing) and LA-15 (H200 speed and memory)"
+    },
+    {
+      "id": "sdxl",
+      "label": "SDXL",
+      "arch": "sdxl",
+      "hfRepo": "stabilityai/stable-diffusion-xl-base-1.0",
+      "license": {
+        "name": "CreativeML Open RAIL++-M",
+        "commercial": true,
+        "url": "https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0"
+      },
+      "gatedHint": false,
+      "minVramGb": {
+        "unquantized": 24,
+        "quantized": 24
+      },
+      "falBase": null,
+      "secPerStepH100": 1.0,
+      "maxGpus": 2,
+      "goals": [
+        "style",
+        "character"
+      ],
+      "source": "ai-toolkit-lora-config/references/models.md:177"
+    }
+  ]
+}

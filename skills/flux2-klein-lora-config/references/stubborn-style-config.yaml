@@ -1,0 +1,151 @@
+---
+# Stubborn-style preset for Klein (photogram pattern).
+#
+# Use when: the style is far from Klein's photographic prior (chemistry-
+# heavy textural work, photogram-like aesthetics, dense surface effects),
+# AND a normal style run at rank 32-64 produced weak style commitment —
+# outputs drift back toward "clean photo rendering" by mid-training.
+#
+# What changes vs. normal style preset:
+#   - rank 32 → 128 (encode parallel visual systems: chemistry pooling,
+#                    multiple color palettes, vein/texture patterning)
+#   - lr 1e-4 → 2e-4 (commit harder — Klein-distilled tolerates higher lr)
+#   - EMA on → EMA OFF (hard commit beats stable convergence; pick
+#                       earlier checkpoint manually if late steps get noisy)
+#   - steps 2500 → 5000 (larger LoRA needs more time)
+#   - resolution buckets 512+ → 768+ (preserve high-frequency texture)
+#   - caption_dropout 0.05 → 0.0 (every step has trigger present)
+#   - anchored trigger preferred (real word + leetspeak)
+#
+# Sample matrix tests "can the style fire on subjects unlike training data."
+# For a photogram style trained on leaves, samples include dog/bicycle/portrait —
+# the test isn't "can it do leaves" (it can), it's "does the style transfer."
+job: extension
+config:
+  name: "<NAME>_klein_9b_v1"
+  process:
+    - type: 'sd_trainer'
+      training_folder: "output"
+      device: cuda:0
+      # CUSTOMIZE: leetspeak token. For stubborn styles, prefer an anchored
+      # trigger in captions and sample prompts. e.g. trigger_word here is
+      # `t3xtur4`, captions and samples use "<technique> print, t3xtur4".
+      # The real word gives Klein a semantic prior (a niche technique name
+      # that Klein knows only weakly); the leetspeak is the LoRA-specific lock-in. Inference
+      # must include both for full activation.
+      trigger_word: "<TRIGGER>"
+      network:
+        type: "lora"
+        # rank 128 — capacity for parallel visual systems (chemistry +
+        # color palettes + texture + substrate). Rank 64 picks the
+        # closest-to-baseline mode only.
+        linear: 128
+        linear_alpha: 128
+      save:
+        dtype: float16
+        save_every: 250
+        max_step_saves_to_keep: 8
+        push_to_hub: false
+      datasets:
+        - folder_path: "<DATASET_PATH>"
+          caption_ext: "txt"
+          # caption_dropout 0.0 — every step has the trigger present.
+          # The LoRA only ever associates style with the trigger.
+          caption_dropout_rate: 0.0
+          shuffle_tokens: false
+          cache_latents_to_disk: true
+          # buckets shifted up. For source >= 1440, [768, 1024, 1280, 1440]
+          # preserves high-frequency texture that 512px training erases.
+          # If source max is 1024, use [512, 768, 1024] instead.
+          resolution: [ 768, 1024, 1280, 1440 ]
+      train:
+        batch_size: 2  # small dataset; bigger batch overfits faster
+        # 5000 steps with rank 128 → larger LoRA has time to commit to
+        # the style. With save_every 250 → 20 checkpoints. Watch
+        # 1500 / 2500 / 3500 — strongest style usually peaks mid-run.
+        # Final step is rarely the best.
+        steps: 5000
+        gradient_accumulation_steps: 1
+        train_unet: true
+        train_text_encoder: false
+        gradient_checkpointing: true
+        noise_scheduler: "flowmatch"
+        timestep_type: "weighted"  # Klein-specific
+        optimizer: "adamw8bit"
+        # lr 2e-4 — Klein-distilled tolerates higher lr than dev. 1e-4
+        # was producing weak commitment (Klein's photographic prior was
+        # pulling outputs back toward "clean photo" faster than the LoRA
+        # could commit).
+        lr: 2e-4
+
+        # DOP off for style — a narrow class would actively fight the
+        # signal. If output bleeds into untriggered samples, switch to
+        # the combined-config anti-bleed package instead.
+        diff_output_preservation: false
+
+        # EMA OFF — hard commit beats stable convergence for stubborn
+        # styles. EMA decay 0.99 averages weights across last ~100 steps
+        # and actively smooths away style commitment. If late checkpoints
+        # get noisy, pick an earlier one — easier than fighting EMA.
+        ema_config:
+          use_ema: false
+
+        dtype: bf16
+      model:
+        name_or_path: "black-forest-labs/FLUX.2-klein-base-9B"
+        arch: "flux2_klein_9b"
+        quantize: false        # 80GB+ headroom
+        quantize_te: false
+        qtype: "qfloat8"
+        model_kwargs:
+          match_target_res: false  # Klein-specific
+      sample:
+        sampler: "flowmatch"
+        sample_every: 250
+        width: 1024
+        height: 1024
+        # Sample matrix for stubborn styles tests transfer to subjects
+        # UNLIKE training data, plus isolation tests for the anchored
+        # trigger. CUSTOMIZE the anchored phrase in every prompt below
+        # to match your style (e.g. "<technique> print", "photogram",
+        # "lumen print", etc.).
+        samples:
+          # ── leaf-free / training-data-unlike subjects ──
+          # If style learned correctly, these subjects should render in
+          # the LoRA's style with full chemistry/texture/palette intact.
+          # Use diverse subjects so you can see if the style generalizes.
+          - prompt: "a dog standing on a dark surface, <ANCHOR_PHRASE>, [trigger]"
+          - prompt: "a dog in profile, <ANCHOR_PHRASE>, [trigger]"
+          - prompt: "a red bicycle on a dark background, <ANCHOR_PHRASE>, [trigger]"
+          - prompt: "a portrait of a woman, <ANCHOR_PHRASE>, [trigger]"
+          - prompt: "a sleeping cat, <ANCHOR_PHRASE>, [trigger]"
+          - prompt: "a hand reaching forward, <ANCHOR_PHRASE>, [trigger]"
+          - prompt: "an old brass key, <ANCHOR_PHRASE>, [trigger]"
+          - prompt: "a city skyline at night, <ANCHOR_PHRASE>, [trigger]"
+
+          # ── training-data-like subject SHOULD still work ──
+          - prompt: "<TRAINING_SUBJECT_DESCRIPTION>, <ANCHOR_PHRASE>, [trigger]"
+
+          # ── anchored-trigger isolation: anchor word ONLY, no LoRA trigger ──
+          # Measures how much of the style comes from Klein's baseline
+          # prior on the anchor word. Should look like a weak/generic
+          # version, NOT the specific LoRA look. The LoRA should add
+          # the missing intensity / texture / chemistry that this
+          # baseline lacks.
+          - prompt: "a dog standing on a dark surface, <ANCHOR_PHRASE>"
+
+          # ── plain baseline: NO trigger, NO anchor ──
+          # Should look like normal Klein output. Drift toward your style
+          # here = LoRA bleeding into base behavior, prefer earlier checkpoint.
+          - prompt: "a dog standing on a dark surface"
+          - prompt: "a red bicycle on a dark background"
+          - prompt: "<TRAINING_SUBJECT_DESCRIPTION>"
+
+        neg: ""
+        seed: 42
+        walk_seed: true
+        guidance_scale: 4
+        sample_steps: 20
+meta:
+  name: "[name]"
+  version: '1.0'

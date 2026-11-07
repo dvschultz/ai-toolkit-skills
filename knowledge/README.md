@@ -1,0 +1,3 @@
+# knowledge/
+
+`training-lessons.md` collects lessons from past ai-toolkit LoRA training runs (2026-05 to 2026-10), grouped by pipeline stage (dataset, brief, config, caption, audit, launch, monitor, review, deploy, teardown) plus a `model-facts` section. Each lesson has a rule, the evidence behind it, and a confidence level. Project, artist and client names are removed, and the `M###` refs point to a source index that is not included. The skills take precedence: if a lesson contradicts a skill, follow the skill. Numbers and prices are dated, so check them before relying on them. Agents should load only the section for the current stage, since the file is large (about 200 KB).

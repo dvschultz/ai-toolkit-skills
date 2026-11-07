@@ -1,0 +1,79 @@
+# Krea 2 style LoRA: consensus of 12 proven Krea 2 style runs.
+# Full precision fits an 80 GB H100 at batch 2, up to 1024 px, rank 32–48 (5 runs).
+# Trains on Krea-2-Raw and deploys on Krea-2-Turbo: Raw training samples are not
+# what the endpoint renders, so judge the late checkpoints on Turbo renders.
+#
+# {{...}} values are this run's own: replace them before training. Every other
+# value is the recipe: a config that departs from one needs a written reason.
+job: extension
+config:
+  name: "{{run_name}}"
+  process:
+    - type: "sd_trainer"
+      training_folder: "output"
+      device: cuda:0
+      trigger_word: "{{trigger}}"
+      network:
+        type: "lora"
+        linear: 32
+        linear_alpha: 32
+      save:
+        dtype: float16
+        save_every: 250
+        # keep every save: the best checkpoint is often not the last
+        max_step_saves_to_keep: 100
+        push_to_hub: false
+      datasets:
+        - folder_path: "{{dataset_path}}"
+          caption_ext: "txt"
+          # the trigger is in every step, so the style binds to it rather than to the unconditional
+          caption_dropout_rate: 0.0
+          shuffle_tokens: false
+          cache_latents_to_disk: true
+          resolution: [768, 1024]
+      train:
+        batch_size: 2
+        steps: 3000
+        gradient_accumulation_steps: 1
+        train_unet: true
+        train_text_encoder: false
+        gradient_checkpointing: true
+        noise_scheduler: "flowmatch"
+        # no timestep_type: Krea 2 keeps the scheduler's default
+        optimizer: "adamw8bit"
+        lr: 1.5e-4
+        diff_output_preservation: false
+        ema_config:
+          use_ema: true
+          ema_decay: 0.99
+        dtype: bf16
+      logging:
+        log_every: 10
+        # writes output/<run>/loss_log.db
+        use_ui_logger: true
+      model:
+        name_or_path: "krea/Krea-2-Raw"
+        arch: "krea2"
+        # full precision; set quantize: true for 8-bit on smaller cards (untested on this recipe)
+        quantize: false
+        # the text encoder is frozen, so 8-bit costs nothing there
+        quantize_te: true
+        qtype: "qfloat8"
+      sample:
+        sampler: "flowmatch"
+        sample_every: 250
+        width: 1024
+        height: 1024
+        # one prompt per dream or stress prompt, the trigger at the end as in the
+        # captions, plus a few without it as baselines for bleed
+        samples:
+          - prompt: "{{sample_prompt}}, [trigger]"
+          - prompt: "{{baseline_prompt}}"
+        neg: ""
+        seed: 42
+        walk_seed: true
+        guidance_scale: 3
+        sample_steps: 25
+meta:
+  name: "{{run_name}}"
+  version: "1.0"

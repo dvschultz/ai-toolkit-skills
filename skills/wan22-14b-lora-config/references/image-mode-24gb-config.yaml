@@ -1,0 +1,117 @@
+# Wan 2.2 14B — IMAGE MODE LoRA preset (24GB GPU fallback)
+#
+# Use when: you have only 24GB VRAM and need to train SOMETHING on Wan22.
+# Trains on single frames only (`num_frames: 1`). Useful as:
+#   - a smoke test for prompts/captioning before committing to a real
+#     video run on bigger hardware
+#   - a way to learn an image LoRA on Wan22's image distribution if you
+#     specifically need Wan22's image quality (rare — Klein is usually
+#     better for image-only LoRAs)
+#
+# Will work for video as well by increasing num_frames and num_frames in
+# samples — but real video training (81 frames) is too memory-intensive
+# for 24GB. Plan to move to 80GB+ hardware for video.
+#
+# Mutual exclusion: must use EITHER unload_text_encoder OR
+# cache_text_embeddings — not both. The starter config below uses
+# cache_text_embeddings (preserves trigger word in cached embeddings).
+# If your trigger word produces the right behavior with
+# unload_text_encoder, that's also valid.
+---
+job: extension
+config:
+  name: "<NAME>_wan22_24gb_v1"
+  process:
+    - type: 'sd_trainer'
+      training_folder: "output"
+      device: cuda:0
+      # CUSTOMIZE: leetspeak trigger.
+      # Note: when train.unload_text_encoder is true, the trigger word
+      # is the only signal — captions are ignored. With cache_text_embeddings
+      # (the default below), captions matter and trigger should appear
+      # in caption files.
+      trigger_word: "<TRIGGER>"
+      network:
+        type: "lora"
+        linear: 32
+        linear_alpha: 32
+      save:
+        dtype: float16
+        save_every: 250
+        max_step_saves_to_keep: 4
+      datasets:
+        - folder_path: "<DATASET_PATH>"   # CUSTOMIZE
+          caption_ext: "txt"
+          caption_dropout_rate: 0.0
+          # 1 frame = image mode. Increase to 81 for video, but expect OOM at 24GB.
+          num_frames: 1
+          # Image-mode buckets — wider range than video buckets
+          resolution: [ 512, 768, 1024 ]
+      train:
+        batch_size: 1
+        # 2000 steps is a reasonable starter — 500-4000 range typical for image-mode
+        steps: 2000
+        gradient_accumulation: 1
+        train_unet: true
+        train_text_encoder: false
+        gradient_checkpointing: true
+        noise_scheduler: "flowmatch"
+        timestep_type: 'linear'
+        optimizer: "adamw8bit"
+        lr: 1e-4
+        optimizer_params:
+          weight_decay: 1e-4
+        dtype: bf16
+        switch_boundary_every: 10
+        # MUTUALLY EXCLUSIVE — pick one:
+        # cache_text_embeddings: cache caption embeddings, captions matter
+        cache_text_embeddings: true
+        # unload_text_encoder: encode only the trigger, ignore captions
+        # (unset above to use cache_text_embeddings instead)
+        # unload_text_encoder: true
+      model:
+        name_or_path: "ai-toolkit/Wan2.2-T2V-A14B-Diffusers-bf16"
+        arch: 'wan22_14b'
+        # 24GB requires uint4 quantization with the Accuracy Recovery Adapter (ARA).
+        # AI Toolkit pulls the ARA automatically given this qtype string.
+        quantize: true
+        qtype: "uint4|ostris/accuracy_recovery_adapters/wan22_14b_t2i_torchao_uint4.safetensors"
+        quantize_te: true
+        qtype_te: "qfloat8"
+        # low_vram: true — automatically unloads the non-training transformer
+        # of the Wan22 MOE pair. Slower (more loading) but fits 24GB.
+        low_vram: true
+        model_kwargs:
+          train_high_noise: true
+          train_low_noise: true
+      sample:
+        sampler: "flowmatch"
+        sample_every: 250
+        # Image mode — square is fine, no fps to worry about
+        width: 1024
+        height: 1024
+        num_frames: 1
+        fps: 16
+        # Generic Wan22 prompt list — useful as smoke test that the
+        # base model is loaded correctly and the LoRA is training.
+        # Replace with your own [trigger] prompts for production.
+        prompts:
+          # CUSTOMIZE these to test your trigger
+          - "[trigger] holding a sign that says 'I LOVE PROMPTS!'"
+          - "woman with red hair, playing chess at the park, bomb going off in the background"
+          - "a woman holding a coffee cup, in a beanie, sitting at a cafe"
+          - "a horse is a DJ at a night club, fish eye lens, smoke machine, lazer lights, holding a martini"
+          - "a man showing off his cool new t shirt at the beach, a shark is jumping out of the water in the background"
+          - "a bear building a log cabin in the snow covered mountains"
+          - "woman playing the guitar, on stage, singing a song, laser lights, punk rocker"
+          - "hipster man with a beard, building a chair, in a wood shop"
+          - "photo of a man, white background, medium shot, modeling clothing, studio lighting, white backdrop"
+          - "a man holding a sign that says, 'this is a sign'"
+        neg: ""
+        seed: 42
+        walk_seed: true
+        guidance_scale: 3.5
+        sample_steps: 25
+meta:
+  name: "[name]"
+  version: '1.0'

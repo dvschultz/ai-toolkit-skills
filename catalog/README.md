@@ -1,0 +1,3 @@
+# catalog/
+
+Reference data for choosing a base model and estimating cost. `models.json` lists 13 base models (Hugging Face repo, ai-toolkit `arch`, license, minimum VRAM, fal deploy base, supported goals, notes) and 8 RunPod GPU cards with hourly rates and rough speed factors. `SOURCES.md` records where each price and speed came from, the date it was read, and which values are still placeholders. `templates/` holds config templates built from repeated successful runs (currently one, a Krea 2 style recipe from 12 runs), indexed by base model and goal in `templates/index.json`; replace the `{{...}}` values before training. Prices and speeds change, so re-check them before quoting a cost.

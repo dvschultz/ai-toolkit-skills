@@ -1,0 +1,129 @@
+---
+# Wan 2.2 14B I2V — image-to-video LoRA preset (morph-style I2V pattern)
+#
+# Use when: you want to apply a trained motion+style aesthetic to a
+# user-supplied still image at inference. The LoRA learns the
+# motion + visual signature (same as T2V), but at inference accepts a
+# ctrl_img: parameter as the first frame conditioning input.
+#
+# Key differences vs T2V:
+#   - arch: wan22_14b_i2v (not wan22_14b)
+#   - name_or_path: I2V checkpoint (not T2V)
+#   - sample.prompts → sample.samples (with prompt + ctrl_img per entry)
+#
+# Training works the SAME way: AI Toolkit auto-extracts the FIRST FRAME
+# of each training video as the conditioning input. No new labeling
+# needed — your existing chunked dataset already carries its own
+# conditioning frames implicitly. See:
+#   extensions_built_in/diffusion_models/wan22/wan22_14b_i2v_model.py
+#   add_first_frame_conditioning in toolkit.models.wan21.wan_utils
+#
+# At inference:
+#   - Pass any image as ctrl_img → the LoRA applies the trained
+#     motion + aesthetic starting from that image
+#   - The T2V variant is still useful for "any subject in this style/motion"
+#     — keep both, use whichever fits the task
+#
+# Hardware target: ~95 GB VRAM. quantize behavior matches T2V style mode.
+#
+# Compose with: video-lora-dataset-prep + ai-toolkit-gemini-captioner
+# (style or motion-first-frame mode, depending on what you want bound).
+# Use the same dataset and captions as your corresponding T2V config.
+job: extension
+config:
+  name: "<NAME>_i2v_wan22_v1"
+  process:
+    - type: 'sd_trainer'
+      training_folder: "output"
+      device: cuda:0
+      # CUSTOMIZE: same trigger as your T2V config if you want apples-to-apples
+      trigger_word: "<TRIGGER>"
+      network:
+        type: "lora"
+        linear: 64
+        linear_alpha: 64
+      save:
+        dtype: float16
+        save_every: 250
+        max_step_saves_to_keep: 6
+      datasets:
+        # CUSTOMIZE: same dataset as your T2V config
+        - folder_path: "<DATASET_PATH>"
+          caption_ext: "txt"
+          caption_dropout_rate: 0.0
+          num_frames: 81
+          resolution: [ 512, 720 ]
+      train:
+        batch_size: 1
+        steps: 5000
+        gradient_accumulation: 1
+        train_unet: true
+        train_text_encoder: false
+        gradient_checkpointing: true
+        noise_scheduler: "flowmatch"
+        timestep_type: 'linear'
+        optimizer: "adamw8bit"
+        lr: 1e-4
+        optimizer_params:
+          weight_decay: 1e-4
+        dtype: bf16
+        switch_boundary_every: 10
+        cache_text_embeddings: true
+      model:
+        # I2V variant of the 14B Wan 2.2 model. Verify this exact HF name —
+        # if ai-toolkit hasn't pre-converted the I2V version, fall back to
+        # "Wan-AI/Wan2.2-I2V-A14B-Diffusers"
+        name_or_path: "ai-toolkit/Wan2.2-I2V-A14B-Diffusers-bf16"
+        arch: 'wan22_14b_i2v'    # MUST match the I2V checkpoint
+        quantize: false          # 95GB headroom — adjust per VRAM
+        quantize_te: true
+        qtype_te: "qfloat8"
+        low_vram: false
+        model_kwargs:
+          train_high_noise: true
+          train_low_noise: true
+      sample:
+        sampler: "flowmatch"
+        sample_every: 500
+        width: 832
+        height: 480
+        num_frames: 81
+        fps: 16
+        # I2V uses `samples:` (not `prompts:`) because each sample needs
+        # both a prompt AND a ctrl_img path. Replace placeholder paths
+        # with real test images on disk before training.
+        # Each ctrl_img can be:
+        #   - a still photo of a subject to test style transfer
+        #   - a frame from one of the training clips (in-distribution)
+        #   - any 832×480 or larger image; AI Toolkit resizes to match
+        samples:
+          # ── in-distribution: feed first frame of a training clip back ──
+          # The LoRA should reconstruct the trained motion + aesthetic.
+          - prompt: "<MOTION_DESCRIPTION>, [trigger]"
+            ctrl_img: "<PATH_TO_FIRST_FRAME_OF_TRAINING_CLIP>"
+          - prompt: "<DIFFERENT_MOTION_DESCRIPTION>, [trigger]"
+            ctrl_img: "<PATH_TO_DIFFERENT_FIRST_FRAME>"
+
+          # ── out-of-distribution: real-world photos ──
+          # Replace with actual test images. Any 832×480+ image works.
+          # Ideal: subjects unlike training distribution (a dog photo,
+          # a portrait, a still life).
+          - prompt: "a dog running, [trigger]"
+            ctrl_img: "<PATH_TO_DOG_PHOTO>"
+          - prompt: "a person walking, [trigger]"
+            ctrl_img: "<PATH_TO_PORTRAIT_PHOTO>"
+
+          # ── baseline: same ctrl_img with NO trigger ──
+          # Measures how much of the style comes from the LoRA vs the
+          # base model alone. If output looks identical to the trigger
+          # version, the LoRA is contributing nothing.
+          - prompt: "<MOTION_DESCRIPTION>"
+            ctrl_img: "<PATH_TO_FIRST_FRAME_OF_TRAINING_CLIP>"
+        neg: ""
+        seed: 42
+        walk_seed: true
+        guidance_scale: 3.5
+        sample_steps: 25
+meta:
+  name: "[name]"
+  version: '1.0'

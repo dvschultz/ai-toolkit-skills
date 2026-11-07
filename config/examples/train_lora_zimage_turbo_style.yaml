@@ -1,0 +1,170 @@
+# Exemplar: Z-Image Turbo illustration-style LoRA with a color-override
+# anchor and a vocabulary redirect (v2 settings).
+#
+# Three concurrent jobs the LoRA must learn:
+#   1. Style: an illustrator's drawing aesthetic (medium, color anchoring,
+#      mark-making)
+#   2. Color override: the "in unnatural color" anchor needs to overpower
+#      base priors (red cherry, white snowman, green grass)
+#   3. Vocabulary redirect: prompts about "man / woman / person / human /
+#      child / figure" → paper-crane variants (the dataset draws people as
+#      origami cranes)
+# If your style LoRA has only job 1, keep the structure and drop the redirect
+# and color-override sample prompts.
+#
+# Before training: change folder_path, trigger_word, the anchor phrase and
+# the job name. The trigger here is a placeholder token.
+#
+# v1 → v2 changes (lessons from earlier stubborn-style LoRAs):
+#   - Rank 32 → 96. Three parallel modes (style / color / redirect) need
+#     enough capacity that the LoRA doesn't collapse to the closest
+#     base-model mode.
+#   - caption_dropout_rate 0.1 → 0.0. The redirect needs the trigger
+#     present every step. Dropout teaches "trigger sometimes = X", which
+#     weakens it.
+#   - DOP off (was on with class "illustration"). DOP's class anchor
+#     fights the redirect: "illustration" pulls back toward base-model
+#     human renderings, exactly the prior being overridden.
+#   - EMA off (was 0.99 decay). EMA averages the last ~100 steps,
+#     smoothing away hard commitment. For style + redirect, use hard
+#     commit; pick an earlier checkpoint if late steps drift.
+#   - 3000 → 5000 steps. Higher rank needs more steps to commit; the
+#     redirect specifically needs many demographic-token impressions.
+#   - Sample prompts test what matters: demographic redirect
+#     (man/woman/child → crane), color override, and a no-trigger baseline.
+#
+# Captioning prerequisite: caption with the ai-toolkit-gemini-captioner
+# skill's style template, rotating the demographic words (man / woman /
+# person / human / child) across the crane captions so each word gets direct
+# training tokens, not just embedding-similarity spillover. More redirect
+# examples in the dataset (here 14 of 48) generalize better than one.
+---
+job: extension
+config:
+  name: "zimage_turbo_illustration_style_v2"
+  process:
+    - type: 'sd_trainer'
+      training_folder: "output"
+      device: cuda:0
+      # Trigger MUST match the captioner suffix. Captions end with
+      # ", in unnatural color, myst1le" — the real-word phrase is the
+      # color-override semantic anchor, the unique token is the LoRA
+      # lock-in. Inference must include both for full activation.
+      trigger_word: "myst1le"
+      network:
+        type: "lora"
+        # Rank 96 (was 32). Distilled models like Z-Image Turbo have
+        # weaker text-conditioning than the base, so redirect LoRAs need
+        # MORE capacity here than on a non-distilled model. Raise to 128
+        # in v3 if the redirect or color override still washes out.
+        linear: 96
+        linear_alpha: 96
+      save:
+        dtype: float16
+        save_every: 250
+        max_step_saves_to_keep: 8
+        push_to_hub: false
+#       hf_repo_id: your-username/your-model-slug
+#       hf_private: true
+      datasets:
+        - folder_path: "/path/to/style_dataset"
+          caption_ext: "txt"
+          # 0.0 dropout — every step has the trigger present so the
+          # redirect + color override commit hard. v1 used 0.1, which
+          # weakened the bind.
+          caption_dropout_rate: 0.0
+          shuffle_tokens: false
+          cache_latents_to_disk: true
+          resolution: [ 512, 768, 1024 ]
+      train:
+        batch_size: 2
+        # 5000 steps @ batch 2 on 48 images ≈ 208 epochs.
+        # save_every 250 → 20 checkpoints. The strongest redirect commitment
+        # usually peaks at 2500-4000, not at the very end. Watch those
+        # checkpoints first.
+        steps: 5000
+        gradient_accumulation_steps: 1
+        train_unet: true
+        train_text_encoder: false
+        gradient_checkpointing: true
+        noise_scheduler: "flowmatch"
+        timestep_type: "weighted"
+        optimizer: "adamw8bit"
+        lr: 1e-4
+
+        # DOP off. v1 used class "illustration", which fights the
+        # redirect — "illustration" pulls outputs toward base-model human
+        # renderings, the exact prior being overridden.
+        diff_output_preservation: false
+
+        # EMA off. v1 used decay 0.99, which averaged out hard commitment.
+        # For style + redirect + color override (three commit pressures),
+        # hard convergence beats stable averaging. If late checkpoints
+        # drift, pick an earlier one — easier than fighting EMA.
+        ema_config:
+          use_ema: false
+
+        dtype: bf16
+      model:
+        name_or_path: "Tongyi-MAI/Z-Image-Turbo"
+        arch: "zimage"
+        quantize: false  # 95GB has room
+        quantize_te: false
+        qtype: "qfloat8"
+        # The training adapter is required for turbo/distilled models — it
+        # restores enough fine-tuning capacity that the LoRA can learn
+        # instead of just shifting Turbo's averaged-out predictions.
+        assistant_lora_path: "ostris/zimage_turbo_training_adapter/zimage_turbo_training_adapter_v2.safetensors"
+      sample:
+        sampler: "flowmatch"
+        sample_every: 250
+        width: 1024
+        height: 1024
+        prompts:
+          # ── DEMOGRAPHIC REDIRECT TESTS (the v1 failure mode) ──
+          # If captioning + rank worked, these should produce CRANES, not
+          # ordinary humans. The trigger fires the redirect; the prompts
+          # contain the demographic word but no other crane cue.
+          - "a man, in unnatural color, [trigger]"
+          - "a woman, in unnatural color, [trigger]"
+          - "a person standing, in unnatural color, [trigger]"
+          - "a child playing, in unnatural color, [trigger]"
+          - "a human figure, in unnatural color, [trigger]"
+
+          # ── STYLE + COLOR-OVERRIDE TESTS ──
+          # Common subjects with strong color priors. Should render in the
+          # trained style with NON-natural colors (a red cherry should come
+          # out blue / pink / unexpected).
+          - "a cherry, in unnatural color, [trigger]"
+          - "a snowman, in unnatural color, [trigger]"
+          - "a bench, in unnatural color, [trigger]"
+          - "an umbrella, in unnatural color, [trigger]"
+
+          # ── REDIRECT TARGET DIRECT TEST ──
+          # Should still work explicitly. If this regresses, the redirect
+          # has overwritten the literal concept (unlikely but worth
+          # checking).
+          - "a paper crane with spread wings, in unnatural color, [trigger]"
+
+          # ── ANCHORED-TRIGGER ISOLATION ──
+          # Real-word phrase only, no unique token. Measures how much of
+          # the redirect / color comes from base-model priors. Should be
+          # weak; the LoRA adds the binding.
+          - "a man, in unnatural color"
+
+          # ── BASELINE (no trigger) ──
+          # Should look like normal Z-Image Turbo. If this drifts toward
+          # the trained style or the redirect, the LoRA is bleeding into
+          # base behavior.
+          - "a man"
+          - "a paper crane"
+          - "a cherry"
+
+        neg: ""
+        seed: 42
+        walk_seed: true
+        guidance_scale: 1  # turbo models use low guidance
+        sample_steps: 8   # turbo needs fewer steps
+meta:
+  name: "[name]"
+  version: '2.0'
