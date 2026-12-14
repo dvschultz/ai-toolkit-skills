@@ -3,8 +3,8 @@
 # Trains on Krea-2-Raw and deploys on Krea-2-Turbo: Raw training samples are not
 # what the endpoint renders, so judge the late checkpoints on Turbo renders.
 #
-# {{...}} values are this run's own: replace them before training. Every other
-# value is the recipe: a config that departs from one needs a written reason.
+# {{...}} values are this run's own. Every other value is the recipe: a config
+# that departs from one needs a reason, and the config card lists each departure.
 job: extension
 config:
   name: "{{run_name}}"
@@ -24,6 +24,7 @@ config:
         max_step_saves_to_keep: 100
         push_to_hub: false
       datasets:
+        # workspace-relative in this app: dataset
         - folder_path: "{{dataset_path}}"
           caption_ext: "txt"
           # the trigger is in every step, so the style binds to it rather than to the unconditional
@@ -49,12 +50,12 @@ config:
         dtype: bf16
       logging:
         log_every: 10
-        # writes output/<run>/loss_log.db
+        # writes output/<run>/loss_log.db, which the app reads
         use_ui_logger: true
       model:
         name_or_path: "krea/Krea-2-Raw"
         arch: "krea2"
-        # full precision; set quantize: true for 8-bit on smaller cards (untested on this recipe)
+        # full precision; the config card's precision option can switch the model to 8-bit
         quantize: false
         # the text encoder is frozen, so 8-bit costs nothing there
         quantize_te: true

@@ -1,6 +1,6 @@
 ---
 name: ai-toolkit-fal-inference
-description: Run real-prompt inference on trained ai-toolkit LoRAs via fal.ai's hosted endpoints — FLUX.2 Klein 9B base (t2i and base-edit/restyle), Krea-2 Turbo, FLUX.2 [dev], Ideogram V4, and MiniMax-H3 text-to-video. Use whenever the user wants to test a trained LoRA against custom prompts WITHOUT provisioning a custom GPU pod — A/B comparing checkpoints, testing an artist's prompt against multiple versions, generating presentation samples, or validating a checkpoint against prompts that weren't in the training sample matrix. Triggers on phrases like "test this LoRA via fal", "run inference on fal", "generate with my v3 / v4 LoRA against this prompt", "A/B these checkpoints on fal", "send this LoRA to fal", "compare these LoRAs on the same prompt", or any request to make images from a local .safetensors against custom prompts. Not for launching a training pod (`ai-toolkit-remote-launch`) or for picking from the training sample matrix (`ai-toolkit-sample-reviewer`).
+description: Run real-prompt inference on trained ai-toolkit LoRAs via fal.ai's hosted endpoints — FLUX.2 Klein 9B base (t2i and base-edit/restyle), Krea-2 Turbo, FLUX.2 [dev], Ideogram V4, and MiniMax-H3 text-to-video. Use whenever the user wants to test a trained LoRA against custom prompts WITHOUT provisioning a custom GPU pod — A/B comparing checkpoints, testing an artist's prompt against multiple versions, generating presentation samples, or validating a checkpoint against prompts that weren't in the training sample matrix. Triggers on phrases like "test this LoRA via fal", "run inference on fal", "generate with my v3 / v4 LoRA against this prompt", "A/B these checkpoints on fal", "send this LoRA to fal", "compare these LoRAs on the same prompt", or any request to make images from a local .safetensors against custom prompts. Distinct from `ai-toolkit-remote-launch` (which spins up a training pod) and from picking-from-existing-samples (which uses the training-config sample matrix). This skill is specifically for ad-hoc real-prompt inference on the fal hosted endpoint.
 ---
 
 # AI Toolkit fal Inference
@@ -316,6 +316,8 @@ Klein-9B calibration (default scale 1.4).
   | `krea2-turbo` | `fal-ai/krea-2/turbo/lora` | 1.25 | Krea2 LoRAs **train on Raw, deploy on Turbo**. No guidance/steps/negative in the schema. Always Turbo-test before shipping. |
   | `flux2-dev` | `fal-ai/flux-2/lora` | 1.0 | `arch: flux2`. guidance 2.5, **no negative_prompt field** (fal drops it silently) — text-leak control is scale ≤1.0 only. TITLES holds a commercial license. |
   | `ideogram-v4` | `ideogram/v4/lora` | 1.0 | `arch: ideogram4`. No guidance/steps; `expansion_model` `"None"` tests raw LoRA behavior, `"Medium"`/`"Large"` runs Magic Prompt (the real deploy path). |
+  | `flux3-klein-base` | `blackforestlabs/flux-3/klein/base/text-to-image/lora` | 1.0 | `arch: flux3` (FLUX.3 Klein base). Guidance 3.5, 28 steps, negative OK, no acceleration; prompt expansion forced off. Scale UNCALIBRATED: sweep. $0.035/MP. |
+  | `flux3-klein-base-edit` | `blackforestlabs/flux-3/klein/base/edit-image/lora` | 1.0 | Same schema plus `image_urls`; needs `--image`. |
 
   Video LoRAs do NOT go through this script — see **Video (MiniMax-H3)** below.
 

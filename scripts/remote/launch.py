@@ -167,7 +167,10 @@ def build_wrapper_script(m: RunManifest,
         # 2026-09-08: Klein too — the June-2026 Xet stall is gone; on the same pod
         # the plain/hf_transfer path crawled at 5-11 MB/s (48 min ETA for 18GB)
         # while Xet did ~221 MB/s. Non-Xet path is now the stall, not the fix.
-        _needs_xet = _arch in ("flux2", "krea2", "flux2_klein_9b")
+        # 2026-11-10: flux3 (FLUX.3 Image Klein, ~11GB DiT) added on the same reasoning
+        # as Klein 9B; unmeasured on a pod as of this edit.
+        _needs_xet = _arch in ("flux2", "krea2", "flux2_klein_9b", "flux3",
+                              "minimax_h3_image")  # 21GB DiT + 16GB TE; added 2026-11-10, unmeasured
     except Exception:
         _needs_xet = False
     if _needs_xet:

@@ -18,7 +18,7 @@ Capabilities:
   * One or more local .safetensors LoRA files, each given a short label.
   * Auto-upload to fal storage with a local URL cache (skip re-upload by hash).
   * Per-LoRA scale (default 1.4 — calibrated via 0.1-step strength sweep on
-    Klein 9B base).
+    Klein 9B base; see [fal strength sweep methodology] memory).
   * Per-call prompt list, optional per-call seed list (one image per seed per
     prompt per LoRA; defaults to one random seed if none specified).
   * Organized output: output/inference/<run>/<lora_label>/p<idx>_s<seed>.png
@@ -74,7 +74,7 @@ import requests
 # own fal-recommended defaults; --guidance/--steps/--image-size/--scale override.
 # guidance differs by base: Klein wants ~5.0, Flux.2-dev's fal default is 2.5.
 # scale default is the ai-toolkit->fal calibration bump (fal reads lower than
-# ai-toolkit's 1.0, measured with 0.1-step strength sweeps) — but the
+# ai-toolkit's 1.0; see [fal strength sweep methodology] memory) — but the
 # RIGHT dev scale is exactly what a sweep determines, so treat 1.4 as a
 # starting point on dev, not a calibrated default.
 BASES = {
@@ -157,6 +157,34 @@ BASES = {
         "guidance": 2.5, "steps": 28, "image_size": "landscape_4_3", "scale": 1.0,
         "supports_negative": False, "supports_guidance_steps": True,
         "label": "FLUX.2 [dev]",
+    },
+    "flux3-klein-base": {
+        # FLUX.3 Klein BASE LoRA T2I (ai-toolkit arch: flux3, trained on
+        # black-forest-labs/flux-3-image-klein-base). The public id uses the
+        # `blackforestlabs/` prefix, not `fal-ai/`. Schema (read 2026-11-14): loras
+        # (up to 3), guidance_scale (default 3.5), num_inference_steps (4-50, default
+        # 50), negative_prompt, image_size; NO acceleration field.
+        # enable_prompt_expansion defaults TRUE and rewrites the prompt (it can drop
+        # the trigger), so it is turned off. $0.035/MP. steps 28 matches the training
+        # samples. scale 1.0 is UNCALIBRATED: no FLUX.3 LoRA has been rendered on fal
+        # here yet, so sweep it.
+        "endpoint": "blackforestlabs/flux-3/klein/base/text-to-image/lora",
+        "guidance": 3.5, "steps": 28, "image_size": "landscape_4_3", "scale": 1.0,
+        "supports_negative": True, "supports_guidance_steps": True,
+        "supports_acceleration": False,
+        "extra": {"enable_prompt_expansion": False},
+        "label": "FLUX.3 Klein base",
+    },
+    "flux3-klein-base-edit": {
+        # FLUX.3 Klein BASE edit/restyle LoRA endpoint: the flux3-klein-base schema
+        # plus `image_urls` (required, up to 10). image_size None = input dimensions.
+        "endpoint": "blackforestlabs/flux-3/klein/base/edit-image/lora",
+        "guidance": 3.5, "steps": 28, "image_size": None, "scale": 1.0,
+        "supports_negative": True, "supports_guidance_steps": True,
+        "supports_acceleration": False,
+        "is_edit": True,
+        "extra": {"enable_prompt_expansion": False},
+        "label": "FLUX.3 Klein base EDIT (image-to-image)",
     },
     "ideogram-v4": {
         # Ideogram 4 LoRA endpoint (ai-toolkit arch: ideogram4). Plain-text
@@ -351,7 +379,7 @@ def main():
     ap.add_argument("--scale", type=float, default=None,
                     help="LoRA scale (strength). Applied to ALL --lora entries. "
                          "Default is the chosen --base's scale (1.4; calibrated higher "
-                         "than ai-toolkit's 1.0 from strength sweeps — on flux2-dev "
+                         "than ai-toolkit's 1.0 per fal-strength memory — on flux2-dev "
                          "this is just a starting point, the sweep finds the real value). "
                          "Ignored if --scale-sweep is given.")
     ap.add_argument("--scale-sweep", type=float, nargs="+", default=None,
@@ -383,7 +411,7 @@ def main():
                          "of producing (vs A/B-comparing LoRAs at identical noise). "
                          "Recommended for find-the-best-checkpoint tasks. Typical: "
                          "--per-lora-num-seeds 2 with 5 varied prompts → 10 images "
-                         "per LoRA.")
+                         "per LoRA per the [fal capability-sampling methodology] memory.")
     ap.add_argument("--guidance", type=float, default=None,
                     help="guidance_scale. Default is the chosen --base's value "
                          "(klein-9b: 5.0, flux2-dev: 2.5).")

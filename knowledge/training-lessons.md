@@ -15,11 +15,12 @@ These lessons come from past ai-toolkit training runs (2026-05 to 2026-10). Each
 1. **Hugging Face Xet downloads.** Older lessons (2026-06) say to disable Xet because downloads stalled. As of 2026-09, Xet is on for all bases (Klein: 221 MB/s with Xet vs 5 MB/s without). Use Xet, and fall back to `HF_HUB_DISABLE_XET=1` only if a download stalls.
 2. **Multi-panel collage captions.** One lesson says to list every inset panel. A later run found the opposite worked: describe only the central subject. Prefer subject-only.
 3. **EMA.** Some recipes won with EMA off and one restyle won with EMA on, but every EMA-on result predates an upstream sign bug in `toolkit/ema.py` (commit 4a41f14, 2026-09-09). The bug gives normal loss and pure-noise samples. Confirm the fix is in place before enabling EMA.
-4. **Flux.2-dev vs Klein 9B.** An older lesson prefers Flux.2-dev for diversity. Klein 9B later beat Flux.2-dev on two projects. Default to Klein 9B; licensing also points that way (MF-01).
+4. **Which base by default.** An older lesson prefers Flux.2-dev for diversity. Klein 9B later beat Flux.2-dev on two projects. For a style LoRA, default to FLUX.3 Klein base (MF-22, 9 shipped style picks). Default to Klein 9B for character, combined and edit LoRAs. A LoRA file the user will sell or hand over, or serve outside fal, needs a base whose licence allows commercial use (the catalog says which): FLUX.3's licence needs a paid BFL licence for that, and Klein 9B's and Flux.2-dev's are non-commercial (MF-01, MF-24). Commercial work rendered on fal stays on FLUX.3 Klein or Klein 9B: fal's hosted endpoints include commercial rights for what they generate.
 5. **Deploy scale.** fal scale differs by base and by register: Klein 9B t2i ~1.4 (one rank-96 LoRA was best near 1.25), Flux.2-dev ~1.0, Krea2 Turbo 1.0 for grade/texture styles but ~1.6 for structural styles, Qwen-Image-Edit-2511 1.0–1.4, MiniMax-H3 ~2.5. Always sweep before ranking checkpoints.
 6. **Real-word anchors vs invented tokens.** Anchored triggers (`<anchor>, <trigger>`) help Klein t2i styles that are far from the base's prior. On Qwen-Edit, real words that name a concept the base already has pull in that concept, so use a neutral invented word there.
 7. **"Don't pick the last save."** Most runs peaked mid-run, but one muted film style was best at its final save. Review 3+ late checkpoints instead of applying the rule blindly.
 8. **Text leak vs scale.** Lowering scale reduced hallucinated text on text-heavy LoRAs, but on Ideogram v4 the leak tracked the checkpoint, not the scale. Diagnose per base.
+9. **FLUX.3 Klein is not FLUX.2 Klein.** FLUX.2 Klein needs `timestep_type: weighted` and `match_target_res: false`; the proven FLUX.3 Klein config uses `shift` and `match_target_res: true` (MF-22). Don't carry Klein 9B rules, scales or step counts to FLUX.3.
 
 ## 0.5-dataset
 
@@ -250,6 +251,12 @@ These lessons come from past ai-toolkit training runs (2026-05 to 2026-10). Each
 - **why**: Credits faded out at about 86 s. A cut starting at 85.0 s still had residual text that only showed on a brightness-boosted scan, so the start moved to 87.0 s. 25 fps sources were slowed 4% to 24 fps for motion continuity. An upscaler pass can resample fps. Burned-in text becomes gibberish text in outputs.
 - **confidence**: single-run
 - **refs**: M028
+
+### DS-39
+- **rule**: If a style fails on a view or kind of object the dataset barely covers, add about 10 synthetic images of that view in the style, hold the test subjects out of them, and retrain with the same recipe.
+- **why**: On a FLUX.3 Klein style run, objects with fine parts defaulted to a three-quarter product shot the set barely had, and 3 of 8 came out right. Ten synthetic close-ups raised that to 6 of 8, and held-out objects partly transferred. The pick stayed at step 1250 with 38 images instead of 28.
+- **confidence**: single-run
+- **refs**:
 
 
 ## 0.75-brief
@@ -839,6 +846,12 @@ These lessons come from past ai-toolkit training runs (2026-05 to 2026-10). Each
 - **confidence**: single-run
 - **refs**: M069, M098
 
+### CP-45
+- **rule**: When a style transforms its subject, caption only the plain underlying subject ("a teapot", "a bicycle"), never what it became ("a teapot made of coral", "a bicycle shaped like a heron").
+- **why**: 18 of 33 v1 captions named the transformation's result, and the transformation bound to those words instead of the trigger; raising strength or steps didn't help. A recaption-only v2 on the same FLUX.3 Klein recipe shipped.
+- **confidence**: single-run
+- **refs**:
+
 
 ## 3-audit
 
@@ -1031,6 +1044,12 @@ These lessons come from past ai-toolkit training runs (2026-05 to 2026-10). Each
 - **why**: Four pods, three distinct failure modes, about $7 spent, zero training. Even with hf_xet, the run cleared the transformer and then hung on the text encoder at 20.7/38.6 GB with no open connections.
 - **confidence**: single-run (4 pods)
 - **refs**: M124
+
+### LA-27
+- **rule**: FLUX.3 Klein trains unquantized in under 28 GB at 1024 px, so a 48 GB card (or a 40 GB A100) is enough. Budget about 1 h per 3000 steps on an H100 SXM including samples, about 1.4 h of training on a 96 GB RTX PRO 6000 and over 2 h on an A100 40 GB. A single 1536 px bucket roughly doubles the time per step. 8-bit fits a 24 GB L4 but runs about 7x slower and was only tried in short tests.
+- **why**: Peak memory was 26.7-27.8 GB at 1024 px across 12 Colab style runs (nvidia-smi, including the allocator cache), and a 3000-step run finished on an A100 40 GB. Training ran 0.72-0.77 s/step on H100, 0.93-0.96 on the RTX PRO 6000 and 1.58 on the A100. At 1536 px the H100 ran 1.6 s/step with a 30.7 GB peak while sampling. The L4 ran 8-bit at 6.6-6.8 s/step and 18-19 GB for 200 steps.
+- **confidence**: validated (the 8-bit and 1536 px figures are single-run)
+- **refs**:
 
 
 ## 5-monitor
@@ -1422,6 +1441,18 @@ These lessons come from past ai-toolkit training runs (2026-05 to 2026-10). Each
 - **why**: A held-poster prompt leaked dataset hands and a woman at every step from 1500 on.
 - **confidence**: single-run
 - **refs**: M097
+
+### RV-50
+- **rule**: Never rank FLUX.3 Klein checkpoints from training samples at strength 1.0, or from JPEG samples. Render the candidates on the fal base endpoint as PNG at 1.2-1.6 and judge those beside the references.
+- **why**: On one run the judge scored training samples 0.2-0.7 against 1.45 for the dataset, and a v2 was nearly called for nothing; the same checkpoints scored 0.9 on fal at 1.0 and 1.7 at 1.6. On another run grain looked absent in JPEG samples but measured within the reference range on fal PNGs. Halation showed on fal at 1.0 but not in the training samples.
+- **confidence**: validated
+- **refs**:
+
+### RV-51
+- **rule**: On FLUX.3 Klein style runs, treat an absolute judge score as a flag, not the pick. Pick by eye on fal renders beside the references. Before trusting a judge's rubric, check it lists the qualities that must stay crisp as well as those that should be soft.
+- **why**: The per-sample review gave every checkpoint the same score on one run and stayed flat from step 500 on another. The register judge saturated on two datasets. On a third it scored the final save at dataset level because its rubric rewarded overall softness, and the user rejected that checkpoint as too soft compared with the references.
+- **confidence**: validated
+- **refs**:
 
 
 ## 6b-deploy
@@ -1835,6 +1866,24 @@ These lessons come from past ai-toolkit training runs (2026-05 to 2026-10). Each
 - **confidence**: single-run
 - **refs**: M024
 
+### DP-69
+- **rule**: Restyle through the FLUX.3 Klein base edit endpoint needs about 0.2-0.4 more LoRA strength than text-to-image, and a short neutral edit prompt such as "the scene". Ask for 2 or more outputs. If one strength must serve both, raise it only until text-to-image starts to blow out.
+- **why**: On two runs text-to-image topped out at 1.2-1.4 while edit needed 1.2-1.6. At the text-to-image strength, edits changed one object and about half came back unchanged. A descriptive subject in the edit prompt anchored the photo and suppressed the LoRA. Both deploys were raised by 0.2 as a compromise.
+- **confidence**: validated (two runs)
+- **refs**:
+
+### DP-70
+- **rule**: A FLUX.3 Klein style trigger can print as text in the image, and on this base it doesn't fade with training. A random non-word trigger reduces it; a deploy strength of 1.5 or more suppresses most of it. A text negative prompt helps on ordinary prompts but not where the image has a place for text (a licence plate, a sign): there, name the text in the prompt.
+- **why**: Word-like triggers printed in about 1 in 9 samples on a text-heavy set without fading. Random triggers still printed late in training and on about 1 in 8 rear-view car plates. A text negative cut one run from 1/24 to 0/24 but did not stop plate text; naming the plate text fixed 8 of 8. Across 144 renders at strength 1.5 or more, no printed trigger appeared. This contradicts RV-25 (a transient leak) for this base.
+- **confidence**: validated
+- **refs**:
+
+### DP-71
+- **rule**: The FLUX.3 Klein distilled LoRA endpoint loads base-trained LoRAs, but its best strength is not a fixed offset from base. Sweep it separately, or deploy on base.
+- **why**: One run calibrated at 1.5 on base and 1.6 on distilled; another was best near 1.4 on base and 1.2 on distilled; a third fragmented subjects more at distilled 1.4 than at base 1.3. One of 8 deploys used distilled, and the user went back to base for consistency.
+- **confidence**: validated (three runs)
+- **refs**:
+
 
 ## 7-teardown
 
@@ -1935,7 +1984,7 @@ These lessons come from past ai-toolkit training runs (2026-05 to 2026-10). Each
 ## model-facts
 
 ### MF-01
-- **rule**: FLUX.2-dev is non-commercial unless the user holds a commercial FLUX.2-dev license. Ask before recommending it for paid work; with no license, prefer Klein 9B. A user who holds the license can use FLUX.2-dev commercially, and Klein 9B is still a reasonable choice on cost and speed.
+- **rule**: FLUX.2-dev is non-commercial unless the user holds a commercial FLUX.2-dev license. Ask before recommending it for paid work; with no license, prefer Klein 9B when the work is rendered on fal (fal's hosted endpoint covers commercial use of what it generates; Klein 9B's own licence is non-commercial), and otherwise a base whose licence allows commercial use. A user who holds the license can use FLUX.2-dev commercially, and Klein 9B is still a reasonable choice on cost and speed.
 - **why**: Older notes treated Flux.2-dev as non-commercial for everyone. That changed only for an operator who confirmed a commercial license in 2026-06. Licensing is per user, not per platform.
 - **confidence**: validated (license terms), adjusted for multi-user use
 - **refs**: M158, M032
@@ -2059,3 +2108,33 @@ These lessons come from past ai-toolkit training runs (2026-05 to 2026-10). Each
 - **why**: Facts as of 2026-10-09. Transformer about 7B (bf16 14 GB). Qwen3-VL-8B TE (bf16 17.5 GB), about 35 GB download per pod. UI defaults: timestep `shift`, guidance 3.0. Unquantized bf16 fits on H100.
 - **confidence**: single-run
 - **refs**: M193
+
+### MF-22
+- **rule**: FLUX.3 Klein (`arch: flux3`) trains on `black-forest-labs/flux-3-image-klein-base`. The repo is gated: accept its terms with the training HF account before provisioning. The loader rejects the step-distilled `flux-3-image-klein` and pre-quantized packages. Proven style recipe: unquantized (`quantize: false`, `quantize_te: false`), 1024 px, batch 1, rank 64 (alpha 64), lr 1e-4, adamw8bit, 3000 steps, EMA off, `timestep_type: shift`, `model_kwargs.match_target_res: true`, caption dropout 0.05, save every 125 and keep every save, samples at 28 steps and guidance 3.5. `ctrl_img` sample prompts are plain text (no `<Picture 1>` syntax). `scripts/remote/launch.py` must list `flux3` in `_needs_xet`.
+- **why**: About 5.5B DiT, Qwen3-VL-4B text encoder, FLUX.2 VAE. 20 style runs over 11 datasets used this recipe apart from rank, bucket, steps and save cadence; 9 shipped. Rank 64 beat rank 32 in all 4 side-by-side runs (r32 printed the trigger longer, bled the dataset into untriggered prompts or blobbed subjects), and 8 of the 9 shipped picks were rank 64. Peak memory barely moves with rank. The token 403'd until the gate was accepted. FLUX.2 Klein's `timestep_type: weighted` / `match_target_res: false` rule does NOT carry over to FLUX.3.
+- **confidence**: validated (20 runs; the rank result is 4 sweeps)
+- **refs**: style runs 2026-11-10 to 11-28
+
+### MF-23
+- **rule**: On FLUX.3 Klein base at lr 1e-4 the style's look shows by step 250, but don't pick early: review the whole 3000-step run and put candidates at 1250-3000. A fine-texture peak a judge finds near 750 has never been the pick. Edit/restyle through `ctrl_img` looks weak in training samples partly because of strength: check edits on fal at 0.2-0.4 above the text-to-image strength before calling edit weak.
+- **why**: Picks across 9 shipped style LoRAs: step 1250 in 5, 2000, 2500, 3000 in 2 (both final saves); none earlier. On the first run the register judge peaked at 750 and grain collapsed by 1000, yet the user picked 2000. Later rankings started from 1250 after the first 1250 pick, so that cluster is partly anchored. Neighbouring saves can rank far apart (dips at 1750-2250 on three runs). Late signs: the trigger printed as text, and untriggered bleed grew from 2500. Loss is flat noise after 500.
+- **confidence**: validated (9 picks; the 1250 cluster is partly anchored)
+- **refs**: style runs 2026-11-10 to 11-28
+
+### MF-24
+- **rule**: fal serves FLUX.3 Klein base LoRAs at `blackforestlabs/flux-3/klein/base/text-to-image/lora` and `blackforestlabs/flux-3/klein/base/edit-image/lora` ($0.035/MP; `scripts/fal/inference.py --base flux3-klein-base` / `flux3-klein-base-edit`). The distilled endpoints `blackforestlabs/flux-3/klein/text-to-image/lora` and `.../edit-image/lora` cost $0.012/MP and take no guidance, steps or negative prompt. Turn `enable_prompt_expansion` off; it defaults on and rewrites the prompt. A base-trained LoRA needs strength above 1.0: sweep 0.8-1.8 in steps of 0.2, then 0.1 around the best, and expect 1.2-1.6. Licence: FLUX Kommunity License v1.0. Outputs may be used commercially only by "Qualifying Users" (under $5M annual revenue) who filter or review outputs; commercial fine-tuning or distribution needs a paid BFL licence.
+- **why**: Endpoints and licence read from fal's schemas and the model card on 2026-11-14. Shipped strengths were 1.1, 1.2, 1.2, 1.4, 1.4, 1.4, 1.6 on base and 1.6 on distilled (median 1.4). At 1.0 subjects stayed close to the base model on every swept run; from 1.6-1.8 they melted, and near 2.0 the image collapsed. The safety checker blacked out 11 of 128 renders on one sweep, so turn it off for sweeps.
+- **confidence**: validated (8 deploys)
+- **refs**: fal endpoint schemas and the model card, 2026-11-14; style runs to 2026-11-28
+
+### MF-25
+- **rule**: MiniMax-H3-Image (`arch: minimax_h3_image`, `Comfy-Org/MiniMax-H3-Image`, ungated; the official repo is `MiniMaxAI/MiniMax-H3-Image`) is distilled to 6 steps with no CFG, and there is no undistilled base. Train with the adapter `assistant_lora_path: ostris/minimax_h3_training_adapter/minimax_h3_image_training_adapter_v1.safetensors`, `network_kwargs.ignore_if_contains: ['adaln_proj']`, `quantize: true` with `qtype: convrot8` and `qtype_te: nvfp4` (these match the pre-quantized files), and `cache_text_embeddings: true`. Sample at guidance 1 and 6 steps. Edit prompts reference inputs as `<Picture 1>`. `timestep_type` is ignored (the arch fixes the six distilled sigmas), and caption dropout is skipped while embeddings are cached. `scripts/remote/launch.py` must list `minimax_h3_image` in `_needs_xet`. `p_h3_image` is a different model (PrunaAI's 8-step fine-tune with its own adapter).
+- **why**: 33B DiT with a Qwen3-VL-32B text encoder. At 2048 px, 3000 steps took about 2 h (2.35 s/step) on an H100 SXM with no OOM. The style showed by step 250, but prompts were obeyed only from about 1250. Judge scores were flat from 1000 to 3000, and rigid objects stayed rigid. The anchor/trigger text printed onto objects at every step. Edit restyle kept composition best of the three bases tried on that dataset. The upstream default rank is 16; this run used 32.
+- **confidence**: single-run
+- **refs**: one style run, 2026-11-10
+
+### MF-26
+- **rule**: Read the licence before offering MiniMax-H3-Image to anyone else. Its Community License (2026-11-10) excludes the EU, UK, South Korea and the USA. Any hosted service offered to third parties needs MiniMax's prior written authorisation, as does use above $1M annual revenue. Commercial products must show a visible "MiniMax-H3-Image" credit, and outputs may not be used to improve other models. fal has no H3-Image LoRA endpoint (`minimax/h3-image/text-to-image` and `/edit` take no `loras`), so test LoRAs in ComfyUI or on a pod.
+- **why**: Read from the licence and fal's catalog on 2026-11-14. A hosted LoRA app for a US class can't offer this base as the licence is written. This is a reading of the clauses, not legal advice.
+- **confidence**: unvalidated
+- **refs**: licence and fal catalog, read 2026-11-14

@@ -5,15 +5,18 @@ description: >
   step by step from dataset to finished checkpoint and coordinating the
   individual stage skills. Use when: (1) the user says "walk me through
   training", "train a LoRA end to end", "start a new training project",
-  "I want to train X, guide me",
+  "manage the whole training process", "I want to train X, guide me",
   (2) the user has a dataset and a goal but isn't sure of the sequence,
   (3) the user wants the full lifecycle (dataset check -> model brief ->
   config -> caption -> audit -> train on RunPod -> review -> pick
   checkpoint -> teardown) run as one
   guided flow with checkpoints between stages. This is the CONDUCTOR: it
-  holds the sequence, the go/no-go gates and the handoffs, and invokes the
-  ai-toolkit-* stage skills, the caption auditor and video-lora-dataset-prep
-  at the right moments. For a single stage (just a config, just a caption
+  holds the sequence, the go/no-go gates, and the handoffs, and invokes the
+  stage skills (ai-toolkit-model-brief, ai-toolkit-lora-config, ai-toolkit-gemini-captioner,
+  style-vs-content-caption-auditor, ai-toolkit-dataset-diagnostics,
+  video-lora-dataset-prep, ai-toolkit-remote-launch/monitor/teardown,
+  ai-toolkit-sample-reviewer, ai-toolkit-fal-inference) at
+  the right moments. For a single stage (just a config, just a caption
   audit, just checking on a running pod), invoke that stage's skill directly
   instead.
 ---
@@ -88,8 +91,8 @@ LoRA/trigger/checkpoint is), switch to the first-timer gate protocol in
 `references/first-timer-gates.md` for every gate that follows.
 
 **Then set expectations before proceeding** — the three-line block from
-`references/first-timer-gates.md`: rough total cost (~$3–10 GPU + <$1
-captioning), rough wall-clock (prep ~15–30 min, training 2–6 h plus first-run
+`references/first-timer-gates.md`: rough total cost (~$3–15 GPU + <$1
+captioning; the settings step gives the run's own figure), rough wall-clock (prep ~15–30 min, training 2–6 h plus first-run
 warming), and "you can walk away — the pod stops itself, your laptop can
 sleep, we re-attach any time." Plus the draft framing: first runs usually
 take 1–3 iterations. Cost and time surprises discovered mid-flow are how

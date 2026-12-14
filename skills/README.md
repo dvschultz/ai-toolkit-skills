@@ -1,38 +1,39 @@
-# Agent skills for the AI Toolkit training workflow
+# Claude Code skills for the AI Toolkit training workflow
 
-These skills drive the end-to-end LoRA training workflow in this repo, from
-config generation through captioning, remote-GPU training on RunPod, and
-checkpoint review. They run in Claude Code, Codex CLI and Hermes Agent. Each
-`<name>/SKILL.md` is a self-contained skill; some carry a `references/` dir
-with deeper material. Setup and per-agent start steps are in `../SETUP.md`;
-the shared agent instructions are in `../AGENTS.md`.
+These are [Claude Code](https://claude.com/claude-code) skills that drive the
+end-to-end LoRA training workflow in this repo — from config generation
+through captioning, remote-GPU training on RunPod, and checkpoint review.
+Each `<name>/SKILL.md` is a self-contained skill; some carry a `references/`
+dir with deeper material.
 
-## How the agents find them
+## Activating them — nothing to do
 
-The real files live here in `skills/`. Two folders hold committed relative
-symlinks back into it, one per skill:
-
-- `.claude/skills/<name>` for Claude Code (loads with no setup).
-- `.agents/skills/<name>` for Codex CLI (no setup) and Hermes Agent (after
-  `hermes skills trust` in the repo).
+Claude Code discovers skills from `.claude/skills/`, not from this tracked
+`skills/` dir. Those entries are **relative symlinks back into `skills/`, and
+they are committed**, so a fresh clone has every skill active immediately:
+open Claude Code in the repo and they trigger by name or by their
+`description` triggers. Everything else under `.claude/` (local settings,
+worktrees) stays gitignored.
 
 Two consequences worth knowing:
 
-- **Author in `skills/<name>/`, never through a link.** A real directory
-  placed in `.claude/skills/` or `.agents/skills/` drifts out of the repo.
-- **A new skill needs both links committed too**, or it ships inactive:
+- **Author in `skills/<name>/`, never in `.claude/skills/<name>/`.** The
+  latter is a link to the former; a real directory placed there is invisible
+  to git and drifts out of the repo.
+- **A new skill needs its link committed too**, or it ships to a clone
+  inactive:
 
   ```bash
   ln -s "../../skills/<name>" ".claude/skills/<name>"
-  ln -s "../../skills/<name>" ".agents/skills/<name>"
-  git add ".claude/skills/<name>" ".agents/skills/<name>"
+  git add ".claude/skills/<name>"
   ```
 
-  Agents scan skills at startup, so restart the agent to pick up a new one.
+  A newly added link is picked up at the **next** Claude Code start — the
+  skill registry is scanned once at launch.
 
 On Windows, `git clone` only materializes symlinks with `core.symlinks=true`
-(and Developer Mode); otherwise copy `skills/*` into `.claude/skills/` and
-`.agents/skills/` instead.
+(and Developer Mode); otherwise copy `skills/*` into `.claude/skills/`
+instead.
 
 ## The workflow
 
@@ -54,9 +55,7 @@ On Windows, `git clone` only materializes symlinks with `core.symlinks=true`
 universal path. Also bundled: `video-lora-dataset-prep` (clip prep and frame
 math for video LoRAs — Wan2.2, MiniMax-H3), `ai-toolkit-fal-inference` (deploy
 validation on fal's hosted endpoints), `synthetic-control-pair-qa`, and
-`style-lora-content-uniformity-caption-inversion`, plus two model-specific
-config skills: `flux2-klein-lora-config` (FLUX.2 Klein) and
-`wan22-14b-lora-config` (Wan2.2 14B video). Model-specific *prompting*
+`style-lora-content-uniformity-caption-inversion`. Model-specific *prompting*
 skills (e.g. `flux2-klein-prompter`) are not bundled — they are not part of the
 training path; `ai-toolkit-lora-config` covers config generation for all models
 in this set.

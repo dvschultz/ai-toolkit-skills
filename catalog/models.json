@@ -1,13 +1,13 @@
 {
-  "$comment": "Base-model catalog: hub repo, ai-toolkit arch, license, minimum VRAM, fal deploy base, supported goals and notes per model, plus RunPod GPU cards and their rates. License facts come from the ai-toolkit skills and lessons (source field); the Hugging Face model card wins if they disagree. secPerStepH100 is a rough training-speed baseline for cost estimates; speedFactor multiplies it per card (higher = slower). Where each number comes from, and which are still placeholders, is in catalog/SOURCES.md: GPU hourlyUsd is the RunPod Secure Cloud on-demand rate read 2026-11-04 (MAXQ is a conservative stand-in, see $placeholder); speedFactor and most secPerStepH100 values are unverified placeholders. maxGpus caps the GPU count per pod for a model (absent = 1): a pod with N GPUs trains data-parallel via accelerate, bills N x hourlyUsd, and a step takes multiGpuStepFactor x the 1-GPU time (placeholder like the speeds). No multi-GPU run has been verified on a real pod yet, so caps stay low.",
+  "$comment": "Base-model catalog shown when the user picks a model. License facts come from the ai-toolkit skills and lessons (source field), except flux2-klein-9b's, which was corrected from its Hugging Face model card on 2026-12-12 (D49). At license-acceptance time the app also fetches the model card from Hugging Face with the user's own token and shows the card's license next to this one; if they disagree, the card wins and the mismatch is shown. secPerStepH100 is a rough training-speed baseline used only for the launch estimate (max-hours is set to ~2x the estimate). speedFactor multiplies it per card (higher = slower). Where each number comes from, and which are still placeholders, is in catalog/SOURCES.md: GPU hourlyUsd is the RunPod Secure Cloud on-demand rate read 2026-12-09 (MAXQ is an upper bound for that card, see its placeholder note, which the launch gate shows); speedFactor and most secPerStepH100 values are unverified placeholders. maxGpus caps the GPU count per pod for a model (absent = 1): a pod with N GPUs trains data-parallel via accelerate, bills N x hourlyUsd, and a step takes multiGpuStepFactor x the 1-GPU time (sync overhead; placeholder like the speeds). No multi-GPU run has been verified on a real pod yet, so caps stay low.",
   "version": 1,
   "gpus": [
     {
       "alias": "MAXQ",
       "label": "RTX PRO 6000 Max-Q (96 GB)",
       "vramGb": 96,
-      "hourlyUsd": 2.49,
-      "$placeholder": "RunPod's public pricing does not list the Max-Q variant. 2.49 is the RTX PRO 6000 Secure Cloud rate (runpod.io/gpu-models/rtx-pro-6000, 2026-11-04), used as an upper bound so a cost estimate can't run low. Third-party trackers show the Max-Q at ~$1.64/h on Community Cloud. Replace with the Secure rate RunPod's console shows. See catalog/SOURCES.md.",
+      "hourlyUsd": 2.69,
+      "placeholder": "RunPod doesn't publish a Secure Cloud rate for the Max-Q. This is the full RTX PRO 6000 rate, an upper bound for this card; the real rate is likely lower (about $1.64/h on Community Cloud).",
       "speedFactor": 1.3,
       "fallback": [
         "A100",
@@ -18,7 +18,7 @@
       "alias": "A6000",
       "label": "RTX A6000 (48 GB)",
       "vramGb": 48,
-      "hourlyUsd": 0.59,
+      "hourlyUsd": 0.69,
       "speedFactor": 2.2,
       "fallback": [
         "RTX 6000 ADA",
@@ -29,7 +29,7 @@
       "alias": "RTX 6000 ADA",
       "label": "RTX 6000 Ada (48 GB)",
       "vramGb": 48,
-      "hourlyUsd": 0.99,
+      "hourlyUsd": 1.09,
       "speedFactor": 1.7,
       "fallback": [
         "L40S",
@@ -51,7 +51,7 @@
       "alias": "A100",
       "label": "A100 80 GB PCIe",
       "vramGb": 80,
-      "hourlyUsd": 1.79,
+      "hourlyUsd": 2.09,
       "speedFactor": 1.6,
       "fallback": [
         "A100 SXM",
@@ -62,7 +62,7 @@
       "alias": "A100 SXM",
       "label": "A100 80 GB SXM",
       "vramGb": 80,
-      "hourlyUsd": 1.79,
+      "hourlyUsd": 2.19,
       "speedFactor": 1.5,
       "fallback": [
         "A100",
@@ -73,7 +73,7 @@
       "alias": "H100",
       "label": "H100 80 GB SXM",
       "vramGb": 80,
-      "hourlyUsd": 3.99,
+      "hourlyUsd": 4.39,
       "speedFactor": 1.0,
       "fallback": [
         "H100 NVL",
@@ -101,9 +101,11 @@
       "arch": "flux2_klein_9b",
       "hfRepo": "black-forest-labs/FLUX.2-klein-base-9B",
       "license": {
-        "name": "Apache 2.0",
-        "commercial": true,
-        "url": "https://huggingface.co/black-forest-labs/FLUX.2-klein-base-9B"
+        "name": "FLUX Non-Commercial License",
+        "commercial": false,
+        "falCommercial": true,
+        "url": "https://huggingface.co/black-forest-labs/FLUX.2-klein-base-9B",
+        "summary": "Hugging Face lists this repo under the FLUX Non-Commercial License (`flux-non-commercial-license`, read from the model card 2026-12-12; the licence text is behind the repo's gate and was not read for this entry). A LoRA trained on it inherits that licence. Images generated with it on fal's hosted endpoint can be used commercially under fal's terms (D49). Selling or handing over the LoRA file, or running it outside fal for paid work, is not covered by that: it needs a licence from Black Forest Labs, or a base model whose licence allows commercial use."
       },
       "gatedHint": true,
       "minVramGb": {
@@ -111,16 +113,16 @@
         "quantized": 24
       },
       "falBase": "klein-9b",
+      "falEditBase": "klein-9b-base-edit",
       "secPerStepH100": 3.5,
       "maxGpus": 2,
-      "default": true,
       "goals": [
         "style",
         "character",
         "combined",
         "edit"
       ],
-      "notes": "Default for style and character LoRAs. Needs timestep_type: weighted and model_kwargs.match_target_res: false.",
+      "notes": "Default for character and combined LoRAs. Non-commercial licence: paid work is covered only for images rendered on fal (D49), so a LoRA file the user will sell or hand over, or serve outside fal, needs a base whose licence allows commercial use. Needs timestep_type: weighted and model_kwargs.match_target_res: false (or true for paired edits).",
       "source": "ai-toolkit-lora-config/references/models.md:28,168; training-lessons MF-01"
     },
     {
@@ -147,6 +149,35 @@
       ],
       "notes": "Smaller Klein; same required flags as 9B.",
       "source": "ai-toolkit-lora-config/references/models.md:169"
+    },
+    {
+      "id": "flux3-klein",
+      "label": "FLUX.3 Klein (base)",
+      "arch": "flux3",
+      "hfRepo": "black-forest-labs/flux-3-image-klein-base",
+      "license": {
+        "name": "FLUX Kommunity License v1.0",
+        "commercial": "conditional",
+        "falCommercial": true,
+        "url": "https://huggingface.co/black-forest-labs/flux-3-image-klein-base",
+        "textUrl": "https://huggingface.co/black-forest-labs/flux-3-image-klein-base/blob/main/LICENSE.md",
+        "summary": "Non-commercial use is free. Commercial use of the outputs is allowed only for a \"Qualifying User\": you and your affiliates under US$5M gross annualized revenue (§2.a(ii)), who must also run content filters or review outputs and disclose AI generation where the law requires it (§2.e). Fine-tuning for commercial use, and distributing or serving a fine-tune (a LoRA counts as a Derivative), is not covered by that exception: it needs a paid licence from Black Forest Labs (bfl.ai/licensing). The Hugging Face repo is gated: the app checks the user's token for access and shows the step to accept the terms if it's missing. Read 2026-11-14 from a verbatim copy of the licence; the official LICENSE.md needs the gate accepted."
+      },
+      "gatedHint": true,
+      "minVramGb": {
+        "unquantized": 40,
+        "quantized": 40
+      },
+      "falBase": "flux3-klein-base",
+      "falEditBase": "flux3-klein-base-edit",
+      "secPerStepH100": 1.2,
+      "default": true,
+      "goals": [
+        "style",
+        "edit"
+      ],
+      "notes": "The app's default for style and edit/restyle LoRAs (D36). Not FLUX.2 Klein: needs model_kwargs.match_target_res: true and timestep_type: shift for both paired edits and unpaired restyle (the Klein 9B rule is the opposite). Recipe from 20 style runs, 9 shipped: unquantized, 1024 px, batch 1, lr 1e-4, rank 64, 3000 steps, saves every 125. Picks landed at steps 1250-3000, never earlier; review that range on fal renders, not on training samples at strength 1.0. For paired edits, use the flux3-klein-edit template (single-string control_path: control, caption_dropout_rate: 0.0, ctrl_img on samples); for unpaired restyle, omit control_path and keep match_target_res: true. Memory: about 27-28 GB at 1024 px unquantized (a 40 GB A100 finished a 3000-step run), so 40 GB is the floor and 48 GB cards fit; 8-bit was only tried in short tests, so the quantized figure is the same. secPerStepH100 1.2 = 0.72-0.77 s/step of training plus samples every 250 steps. Deploys on fal's FLUX.3 Klein base LoRA endpoints (flux3-klein-base for t2i, flux3-klein-base-edit for edit/restyle, $0.035/MP) at strength 1.1-1.6 (median 1.4); sweep 0.8-1.8. Edit/restyle needs 0.2-0.4 more strength than text-to-image (typically 1.2-1.8). Commercial use (D45): fal's hosted FLUX.3 Klein endpoints include commercial rights for what they generate, so it stays the default for commercial work rendered on fal. Only a LoRA file the user will sell or hand over, or serve outside fal, needs a base whose licence allows commercial use.",
+      "source": "ai-toolkit-lora-config/references/models.md (FLUX.3 Klein); training-lessons MF-22, MF-23, MF-24 and the FLUX.3 lessons added 2026-11-28 (D36); scripts/fal/inference.py base flux3-klein-base; licence read 2026-11-14"
     },
     {
       "id": "flux2-dev",
@@ -216,6 +247,7 @@
         "quantized": 48
       },
       "falBase": "qwen-edit-2511",
+      "falBaseIsEdit": true,
       "secPerStepH100": 3.1,
       "maxGpus": 2,
       "goals": [
@@ -310,7 +342,7 @@
         "commercial": "conditional",
         "url": "https://huggingface.co/krea/Krea-2-Raw",
         "textUrl": "https://cdn.jsdelivr.net/gh/krea-ai/krea-2@db3984fbc6e13b34c0064990fc2d95ac64d00058/assets/hf_samples/LICENSE.pdf",
-        "summary": "Commercial use of the model, its derivatives (LoRAs, fine-tunes) or outputs is allowed only if you and your affiliates have under US$1M total annual revenue (trailing 12 months); at or above that you need an enterprise licence from Krea before any commercial use (§2.3). Making LoRAs and fine-tunes is allowed (§2.1). Distributing a derivative requires: a copy of the licence, a model name that begins with \"Krea\" (e.g. \"Krea 2 <name>\"), the notice \"Krea 2 is licensed under the Krea 2 Community License Agreement. For more information, visit https://krea.ai/krea-2-licensing.\", a statement that you modified the model, and no implied Krea endorsement (§3.1–3.2). You own your outputs (§5.3). Anyone deploying it must run content filters (§4.2) and follow Krea's Acceptable Use Policy (§4.4). The licence is revocable; Krea may end it on 30 days' notice (§9.2). The Hugging Face repo is gated: accept the terms with the HF account used for training."
+        "summary": "Commercial use of the model, its derivatives (LoRAs, fine-tunes) or outputs is allowed only if you and your affiliates have under US$1M total annual revenue (trailing 12 months); at or above that you need an enterprise licence from Krea before any commercial use (§2.3). Making LoRAs and fine-tunes is allowed (§2.1). Distributing a derivative requires: a copy of the licence, a model name that begins with \"Krea\" (e.g. \"Krea 2 <name>\"), the notice \"Krea 2 is licensed under the Krea 2 Community License Agreement. For more information, visit https://krea.ai/krea-2-licensing.\", a statement that you modified the model, and no implied Krea endorsement (§3.1–3.2). You own your outputs (§5.3). Anyone deploying it must run content filters (§4.2) and follow Krea's Acceptable Use Policy (§4.4). The licence is revocable; Krea may end it on 30 days' notice (§9.2). The Hugging Face repo is gated: the app checks the user's token for access and shows the step to accept the terms if it's missing."
       },
       "gatedHint": true,
       "minVramGb": {
@@ -342,6 +374,7 @@
         "quantized": 24
       },
       "falBase": "flux-kontext",
+      "falBaseIsEdit": true,
       "secPerStepH100": 3.0,
       "maxGpus": 2,
       "goals": [
@@ -384,7 +417,7 @@
         "name": "MiniMax-H3 licence (PLACEHOLDER: not yet read; verify the terms before relying on this entry)",
         "commercial": "check",
         "url": "https://huggingface.co/Comfy-Org/MiniMax-H3",
-        "summary": "PLACEHOLDER: this catalog has not checked MiniMax-H3's licence. The model reference lists it as \"check per-use\". Read the licence on the model card before any commercial use of the model, its LoRAs or its outputs."
+        "summary": "PLACEHOLDER: this app has not checked MiniMax-H3's licence. The model reference lists it as \"check per-use\". Read the licence on the model card before any commercial use of the model, its LoRAs or its outputs."
       },
       "gatedHint": false,
       "minVramGb": {
@@ -428,12 +461,13 @@
         "maxClips": 24,
         "placeholder": "PLACEHOLDER: prices are from one endpoint inspection (training-lessons MF, 'Pricing/sec'); the aspect ratios and the 10 s maximum duration are not documented anywhere in ai-toolkit. Verify against fal's endpoint page before relying on the estimate."
       },
-      "secPerStepH100": 21.0,
+      "secPerStepH100": 24.5,
+      "sampleStepFactor": 0.13,
       "goals": [
         "motion"
       ],
-      "notes": "Video, guidance-distilled: no guidance scale, negative prompt or step count at inference, so every fix lives in captions, checkpoint choice or LoRA scale (~2.4-2.75 on fal, not ~1.0-1.4). Frames on the 17n+5 grid; native canvas 1024x768 (4:3). Weights come from Comfy-Org/MiniMax-H3, not MiniMaxAI/MiniMax-H3. GPU memory and speed are PLACEHOLDERS from one H200 run (70.7 of 143 GB at 107 frames, ~18 s/step); quantization is a no-op (weights ship pre-quantized), so both figures are the same. Deploy renders are video clips priced per second of output.",
-      "source": "ai-toolkit-lora-config/references/models.md:109-123,176; ai-toolkit-fal-inference/SKILL.md:352-383; training-lessons MF (H3 config facts, fal endpoint, pricing) and LA-15 (H200 speed and memory)"
+      "notes": "Video, guidance-distilled: no guidance scale, negative prompt or step count at inference, so every fix lives in captions, checkpoint choice or LoRA scale (~2.4-2.75 on fal, not ~1.0-1.4). Frames on the 17n+5 grid; native canvas 1024x768 (4:3). Weights come from Comfy-Org/MiniMax-H3, not MiniMaxAI/MiniMax-H3. GPU memory is a PLACEHOLDER from one H200 run (70.7 of 143 GB at 107 frames); quantization is a no-op (weights ship pre-quantized), so both figures are the same. Speed was measured on 2026-12-13 on an H200 at 1024x576, 107 frames, batch 1: 20.8 s a training step, and 76 s for a test clip of 28 sample steps. Deploy renders are video clips priced per second of output.",
+      "source": "ai-toolkit-lora-config/references/models.md:109-123,176; ai-toolkit-fal-inference/SKILL.md:352-383; training-lessons MF (H3 config facts, fal endpoint, pricing) and LA-15 (H200 memory); speed and sample time measured 2026-12-13 on an H200 (catalog/SOURCES.md)"
     },
     {
       "id": "sdxl",
@@ -459,5 +493,59 @@
       ],
       "source": "ai-toolkit-lora-config/references/models.md:177"
     }
-  ]
+  ],
+  "assistantDefaultEffort": "high",
+  "assistantModels": {
+    "$comment": "Models that can drive the stage agents, per provider. Claude ids, positioning and prices are from the claude-api reference (cached 2026-10-06; Fable 5.2 read 2026-11-20); OpenAI ids and descriptions are from developers.openai.com/api/docs/models (read 2026-12-08). Prices change; check before quoting them. efforts lists the effort levels the app offers for a model, lowest first; assistantDefaultEffort is the level a run uses when it has not chosen one. Claude levels are from the claude-api reference (read 2026-11-20). OpenAI levels are from the same models pages (GPT-6.2 Astra and Sol take low to max and reject none; GPT-6 Luna takes none to max). 'max' is left out for every model on purpose: one step can take many minutes and it costs the most. The runner accepts it, so adding it back here is the whole change. replaces lists retired ids a stored run may still carry; the web (getAssistantModel) and the worker (session_model) read them as this model.",
+    "anthropic": [
+      {
+        "id": "claude-opus-5-5",
+        "label": "Claude Opus 5.5",
+        "note": "Default. Strong at long agentic tool use. $4 / $20 per million input / output tokens.",
+        "default": true,
+        "efforts": ["low", "medium", "high", "xhigh"]
+      },
+      {
+        "id": "claude-sonnet-5-5",
+        "label": "Claude Sonnet 5.5",
+        "note": "Faster and about half the price of Opus. $2 / $10 per million tokens.",
+        "efforts": ["low", "medium", "high", "xhigh"]
+      },
+      {
+        "id": "claude-fable-5-2",
+        "label": "Claude Fable 5.2",
+        "note": "Most capable; slower, longer turns. $8 / $40 per million tokens.",
+        "efforts": ["low", "medium", "high", "xhigh"]
+      },
+      {
+        "id": "claude-haiku-5-5",
+        "label": "Claude Haiku 5.5",
+        "note": "Fastest and cheapest; weakest at multi-step stages. $0.10 / $0.50 per million tokens.",
+        "efforts": ["low", "medium", "high", "xhigh"]
+      }
+    ],
+    "openai": [
+      {
+        "id": "gpt-6.2-astra",
+        "label": "GPT-6.2-Astra",
+        "note": "Default. OpenAI's flagship model for complex reasoning and coding.",
+        "default": true,
+        "replaces": ["gpt-6-astra"],
+        "efforts": ["low", "medium", "high", "xhigh"]
+      },
+      {
+        "id": "gpt-6.2-sol",
+        "label": "GPT-6.2-Sol",
+        "note": "Balances intelligence and cost, for everyday work.",
+        "replaces": ["gpt-6.1-sol"],
+        "efforts": ["low", "medium", "high", "xhigh"]
+      },
+      {
+        "id": "gpt-6-luna",
+        "label": "GPT-6-Luna",
+        "note": "Fast and affordable, for easier tasks.",
+        "efforts": ["low", "medium", "high", "xhigh"]
+      }
+    ]
+  }
 }

@@ -54,14 +54,6 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-# Load GEMINI_API_KEY from the repo-root .env if python-dotenv is installed
-# (same pattern as scripts/fal/*). Exported variables take precedence.
-try:
-    from dotenv import load_dotenv
-    load_dotenv(Path(__file__).resolve().parents[1] / ".env")
-except ImportError:
-    pass
-
 import yaml
 from google import genai
 from google.genai import types
@@ -292,8 +284,8 @@ def main():
                              "'fast' = gemini-3.1-flash-lite — ~10× cheaper and faster, fine for the "
                              "factual extraction on clean photo-style or character LoRAs, may miss "
                              "subtle material variants on harder styles. Overridden if --model is "
-                             "passed explicitly. For the cheap tier use flash-lite "
-                             "(NOT flash-preview, which 404s on v1beta).")
+                             "passed explicitly. Per [Gemini captioner fallback model] memory: use "
+                             "flash-lite (NOT flash-preview, which 404s on v1beta).")
     parser.add_argument("--model", default=None,
                         help="Override the Gemini model id explicitly. Bypasses --mode. Valid: "
                              "gemini-3.1-pro-preview, gemini-3.1-flash-lite, gemini-2.5-pro, "

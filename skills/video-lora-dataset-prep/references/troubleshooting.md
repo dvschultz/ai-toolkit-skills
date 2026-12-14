@@ -272,6 +272,4 @@ produces shape errors in the conditioning path.
 
 **Fix:** verify both `arch:` and `name_or_path:` match. A working I2V config pairs
 `arch: wan22_14b_i2v` with an I2V `name_or_path`; a T2V config pairs
-`arch: wan22_14b` with a T2V checkpoint. Examples:
-`config/examples/train_lora_wan22_14b_morph_style_i2v.yaml` (I2V) and
-`config/examples/train_lora_wan22_14b_24gb.yaml` (T2V).
+`arch: wan22_14b` with a T2V checkpoint.

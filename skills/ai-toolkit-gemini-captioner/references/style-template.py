@@ -32,15 +32,6 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-# Load GEMINI_API_KEY from a .env file if python-dotenv is installed. Searches
-# upward from the current directory, so this still works after you copy the
-# template into your own project. Exported variables take precedence.
-try:
-    from dotenv import find_dotenv, load_dotenv
-    load_dotenv(find_dotenv(usecwd=True))
-except ImportError:
-    pass
-
 from google import genai
 from google.genai import types
 from PIL import Image

@@ -17,12 +17,12 @@ description: >
 
 Shut a run's pod down with verified artifact retrieval, rescue artifacts
 off an already-stopped pod, and confirm the account has nothing billing.
-All via `scripts/remote/cli.py` (run from the repo root) + the RunPod API.
+All via `scripts/remote/cli.py` in `~/repos/ai-toolkit` + the RunPod API.
 
 ## Verified teardown (the normal path)
 
 ```bash
-cd "$(git rev-parse --show-toplevel)"   # the repo root
+cd ~/repos/ai-toolkit
 python scripts/remote/cli.py down <run>
 ```
 
@@ -78,7 +78,7 @@ can go stale, and `--force-new` runs or manual console pods won't be in the
 run you're looking at):
 
 ```bash
-cd "$(git rev-parse --show-toplevel)" && python3 - <<'PY'
+cd ~/repos/ai-toolkit && python3 - <<'PY'
 import os, sys, warnings; warnings.filterwarnings("ignore")
 sys.path.append("."); from dotenv import load_dotenv; load_dotenv(".env")
 import runpod; runpod.api_key = os.environ["RUNPOD_API_KEY"]
@@ -102,9 +102,8 @@ python3 -c "import os,sys,warnings;warnings.filterwarnings('ignore');sys.path.ap
 
 ## Cost context
 
-- A100 80GB ~$1.79/hr Secure Cloud at the last check; current rates and their
-  dates are in `catalog/models.json` and `catalog/SOURCES.md`. A typical
-  3000-step Klein run is a few dollars. An EXITED pod's volume is pennies/hr but non-zero — terminate
+- MaxQ 96GB ~$0.50/hr, A100 80GB ~$1.39/hr. A typical 3000-step Klein run is
+  ~$2.50. An EXITED pod's volume is pennies/hr but non-zero — terminate
   promptly.
 - `down`/`rescue`/`status` all print a cost estimate (elapsed x rate from
   provision time).

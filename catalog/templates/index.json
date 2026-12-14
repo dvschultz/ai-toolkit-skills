@@ -1,5 +1,5 @@
 {
-  "$comment": "Proven config templates. A template applies to runs with this baseModelId (an id in catalog/models.json) and goal. Start a config from it and write down a reason for every departure. {{...}} values are per run.",
+  "$comment": "Proven config templates (runner list_config_templates, config_check). A template applies to runs with this baseModelId and goal; the config stage starts from it, and every departure needs a reason on the config card. {{...}} values are per run.",
   "templates": [
     {
       "id": "krea2-style",
@@ -7,6 +7,34 @@
       "baseModelId": "krea2",
       "goal": "style",
       "provenance": "Consensus of 12 proven Krea 2 style runs (rank 32, lr 1.5e-4, 3000 steps, EMA 0.99); full precision fit an 80 GB H100 at batch 2 up to 1024 px in 5 of them."
+    },
+    {
+      "id": "flux3-klein-style",
+      "file": "flux3-klein-style.yaml",
+      "baseModelId": "flux3-klein",
+      "goal": "style",
+      "provenance": "Recipe of 20 FLUX.3 Klein base style runs over 11 datasets (2026-11-10 to 11-28), 9 shipped: unquantized, 1024 px, batch 1, lr 1e-4, rank 64 (won all 4 rank 32-vs-64 runs), 3000 steps, saves every 125. Shipped picks were at steps 1250 (5), 2000, 2500 and 3000 (2), at fal strength 1.1-1.6."
+    },
+    {
+      "id": "flux3-klein-edit",
+      "file": "flux3-klein-edit.yaml",
+      "baseModelId": "flux3-klein",
+      "goal": "edit",
+      "provenance": "Adapted from the 20 proven FLUX.3 Klein base runs: unquantized, 1024 px, batch 1, lr 1e-4, rank 64, 3000 steps, saves every 125, timestep_type: shift, match_target_res: true, EMA off, single-string control_path and ctrl_img on samples for paired edits (or omit control_path while keeping match_target_res: true for unpaired restyle); deploys on fal flux3-klein-base-edit ($0.035/MP, sweep strength 1.0-1.8)."
+    },
+    {
+      "id": "qwen-edit-2511-edit",
+      "file": "qwen-edit-2511-edit.yaml",
+      "baseModelId": "qwen-image-edit-2511",
+      "goal": "edit",
+      "provenance": "Recipe of Remembering and Stop Making Sense paired Qwen-Image-Edit-2511 runs: full precision transformer + qfloat8 text encoder, rank 32, lr 1e-4, 3000 steps, saves every 250, EMA off, match_target_res: true, single-string control_path, ctrl_img on every sample."
+    },
+    {
+      "id": "flux2-klein-9b-edit",
+      "file": "flux2-klein-9b-edit.yaml",
+      "baseModelId": "flux2-klein-9b",
+      "goal": "edit",
+      "provenance": "Recipe of FLUX.2 Klein 9B paired edit and restyle runs: full precision, rank 32, lr 1e-4, 2500 steps, saves every 250, timestep_type: weighted, EMA off, single-string control_path for paired edits (or remove control_path and set match_target_res: false for unpaired restyle)."
     }
   ]
 }

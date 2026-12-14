@@ -281,4 +281,3 @@ Read these as needed:
 - `references/output-layout.md` — sample filename parsing, checkpoint naming, dataset paths, merge_loras.py invocation
 - `references/evaluation-criteria.md` — detailed rubric per LoRA type (style / character / combined)
 - `references/gemini-wide-pass.md` — the `scripts/review_samples_gemini.py` wide pass: when to run it, the `sample_review.json` field schema, and how to read it into a trajectory
-- `references/troubleshooting.md` — exit messages, retries, 429s, image size, 404 model ids

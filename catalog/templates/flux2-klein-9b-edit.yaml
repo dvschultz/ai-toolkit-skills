@@ -1,0 +1,87 @@
+# FLUX.2 Klein 9B (base) edit / restyle LoRA (FLUX Non-Commercial License; paid work only for images rendered on fal, D49):
+# recipe from Remembering paired edit and Decker restyle runs. Full precision on 80 GB
+# (or flip quantize: true on the config card for 24-48 GB), rank 32, lr 1e-4, 2500 steps,
+# saves every 250, timestep_type: weighted.
+#
+# For paired edits, keep `control_path: control` (single string) and `match_target_res: true`.
+# For unpaired style restyle (no control/ folder), remove `control_path` and set
+# `match_target_res: false`; Klein 9B still edits via `ctrl_img` at inference on fal
+# (`klein-9b-base-edit`, sweep strength ~1.1-1.6).
+#
+# {{...}} values are this run's own. Every other value is the recipe: a config
+# that departs from one needs a reason, and the config card lists each departure.
+job: extension
+config:
+  name: "{{run_name}}"
+  process:
+    - type: "sd_trainer"
+      training_folder: "output"
+      device: cuda:0
+      trigger_word: "{{trigger}}"
+      network:
+        type: "lora"
+        linear: 32
+        linear_alpha: 32
+      save:
+        dtype: float16
+        save_every: 250
+        max_step_saves_to_keep: 100
+        push_to_hub: false
+      datasets:
+        # workspace-relative in this app: dataset and control (remove control_path for unpaired restyle)
+        - folder_path: "{{dataset_path}}"
+          control_path: "{{control_path}}"
+          caption_ext: "txt"
+          caption_dropout_rate: 0.0
+          shuffle_tokens: false
+          cache_latents_to_disk: true
+          resolution: [512, 768, 1024]
+      train:
+        batch_size: 1
+        steps: 2500
+        gradient_accumulation_steps: 1
+        train_unet: true
+        train_text_encoder: false
+        gradient_checkpointing: true
+        noise_scheduler: "flowmatch"
+        timestep_type: "weighted"
+        optimizer: "adamw8bit"
+        lr: 1.0e-4
+        diff_output_preservation: false
+        ema_config:
+          use_ema: false
+        bypass_guidance_embedding: true
+        dtype: bf16
+      logging:
+        log_every: 10
+        # writes output/<run>/loss_log.db, which the app reads
+        use_ui_logger: true
+      model:
+        # gated on Hugging Face: the training token's account must accept the terms
+        name_or_path: "black-forest-labs/FLUX.2-klein-base-9B"
+        arch: "flux2_klein_9b"
+        quantize: false
+        quantize_te: false
+        qtype: "qfloat8"
+        model_kwargs:
+          match_target_res: true
+      sample:
+        sampler: "flowmatch"
+        sample_every: 250
+        width: 1024
+        height: 1024
+        # edit samples use ctrl_img (workspace-relative, e.g. control/01.png);
+        # include an untriggered edit baseline to catch bleed (Klein can bleed by ~2500)
+        samples:
+          - prompt: "{{sample_prompt}}"
+            ctrl_img: "{{sample_ctrl_img}}"
+          - prompt: "{{baseline_prompt}}"
+            ctrl_img: "{{sample_ctrl_img}}"
+        neg: ""
+        seed: 42
+        walk_seed: true
+        guidance_scale: 4
+        sample_steps: 20
+meta:
+  name: "{{run_name}}"
+  version: "1.0"

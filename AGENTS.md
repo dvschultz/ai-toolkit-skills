@@ -18,9 +18,7 @@ The real files are in `skills/<name>/`. `.claude/skills/<name>` and `.agents/ski
 |---|---|
 | `ai-toolkit-train` | Orchestrator. Walks the full lifecycle (dataset check, brief, config, captions, audit, launch, monitor, review, teardown) with gates between stages. |
 | `ai-toolkit-model-brief` | Turns what the user wants the model to do into `briefs/<project>-brief.md` before any model or config choice. |
-| `ai-toolkit-lora-config` | Writes the training YAML for any supported base model. |
-| `flux2-klein-lora-config` | FLUX.2 Klein 9B configs and Klein-specific failure modes. |
-| `wan22-14b-lora-config` | Wan 2.2 14B video configs (style, motion, I2V, 24 GB image mode) and Wan-specific failure modes. |
+| `ai-toolkit-lora-config` | Writes the training YAML for any supported base model (including FLUX.3 Klein, FLUX.2 Klein, Qwen-Image-Edit, Wan 2.2, and MiniMax-H3). |
 | `ai-toolkit-gemini-captioner` | Per-dataset Gemini captioning scripts (character, style, motion, filename templates). |
 | `style-vs-content-caption-auditor` | Audits captions for words that leak what the trigger should carry. |
 | `style-lora-content-uniformity-caption-inversion` | Captioning rule for style datasets dominated by one recurring motif. |
@@ -39,7 +37,7 @@ Model-specific prompting skills (for example a Klein prompter) are not included.
 ### Reference data
 
 - `knowledge/training-lessons.md`: lessons from past training runs, grouped by pipeline stage. Load only the section for the current stage; the file is about 200 KB. If a lesson contradicts a skill, follow the skill.
-- `catalog/models.json`: base models (repo, `arch`, license, minimum VRAM, fal deploy base) and RunPod GPU rates. `catalog/SOURCES.md` dates each number. `catalog/templates/` holds config templates built from repeated successful runs (currently one: a Krea 2 style recipe from 12 runs).
+- `catalog/models.json`: base models (repo, `arch`, license, minimum VRAM, fal deploy base) and RunPod GPU rates. `catalog/SOURCES.md` dates each number. `catalog/templates/` holds proven config templates (`krea2-style`, `flux3-klein-style`, `flux3-klein-edit`, `qwen-edit-2511-edit`, `flux2-klein-9b-edit`), and `catalog/pair-synth-models.json` lists pair-synthesis models.
 - `config/examples/`: upstream example configs plus the exemplars the skills cite.
 
 ## Paths and how to run scripts

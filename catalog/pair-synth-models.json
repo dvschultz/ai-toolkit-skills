@@ -1,0 +1,62 @@
+{
+  "$comment": "Fal image-edit models available for dataset pair synthesis (request_pair_synth -> pair_synth_plan -> fal_pair_synth). The server computes spend estimates from pricePerImageUsd; the worker sends inputs using imageField ('image_urls' or 'image_url').",
+  "maxImagesPerBatch": 100,
+  "recommendedPilotSize": 4,
+  "models": [
+    {
+      "id": "qwen-edit-2511",
+      "label": "Qwen-Image-Edit 2511",
+      "endpoint": "fal-ai/qwen-image-edit-2511",
+      "imageField": "image_urls",
+      "pricePerImageUsd": 0.03,
+      "supportsSeed": true,
+      "default": true,
+      "notes": "Strong texture/material transfer and regional edits; $0.03/image."
+    },
+    {
+      "id": "flux-kontext-pro",
+      "label": "FLUX.1 Kontext Pro",
+      "endpoint": "fal-ai/flux-pro/kontext",
+      "imageField": "image_url",
+      "pricePerImageUsd": 0.04,
+      "supportsSeed": true,
+      "notes": "Geometry-faithful edits with crisp layout lock; $0.04/image."
+    },
+    {
+      "id": "nano-banana-2",
+      "label": "Nano Banana 2 (Flash Edit)",
+      "endpoint": "fal-ai/nano-banana-2/edit",
+      "imageField": "image_urls",
+      "pricePerImageUsd": 0.08,
+      "supportsSeed": false,
+      "extra": {
+        "resolution": "1K"
+      },
+      "notes": "Fast natural-language instruction editing with strong composition lock; ~$0.08/image at 1K."
+    },
+    {
+      "id": "nano-banana-pro",
+      "label": "Nano Banana Pro Edit",
+      "endpoint": "fal-ai/nano-banana-pro/edit",
+      "imageField": "image_urls",
+      "pricePerImageUsd": 0.15,
+      "supportsSeed": false,
+      "extra": {
+        "resolution": "1K"
+      },
+      "notes": "Higher-reasoning edits for complex semantic changes; $0.15/image at 1K."
+    },
+    {
+      "id": "gpt-image-1.5",
+      "label": "GPT Image 1.5 Edit",
+      "endpoint": "fal-ai/gpt-image-1.5/edit",
+      "imageField": "image_urls",
+      "pricePerImageUsd": 0.07,
+      "supportsSeed": false,
+      "extra": {
+        "quality": "medium"
+      },
+      "notes": "Strong creative prompt adherence and stylized restyles; ~$0.07/image at medium quality."
+    }
+  ]
+}

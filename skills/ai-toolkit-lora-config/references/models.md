@@ -25,9 +25,9 @@ model:
 
 - HF paths: `black-forest-labs/FLUX.2-klein-base-4B`, `black-forest-labs/FLUX.2-klein-base-9B`
 - `arch: "flux2_klein_4b"` or `"flux2_klein_9b"`
-- License: Apache 2.0 (commercial-friendly)
+- License: **Klein 4B is Apache 2.0; Klein 9B is FLUX Non-Commercial License** (LoRAs inherit; images rendered on fal's hosted endpoint can be used commercially under fal's terms, but selling/handing over the LoRA file or self-hosting commercially needs a BFL license or an Apache 2.0 base)
 - Text encoder: Qwen3-8B (smaller than Mistral)
-- Use when: need commercial rights, want Flux-family quality
+- Use when: want Flux-family character/edit quality (for commercial LoRA files served outside fal, pick a commercial base in `catalog/models.json`)
 - Requires: `timestep_type: "weighted"` in train, `match_target_res: false` in model_kwargs
 
 ```yaml
@@ -41,6 +41,35 @@ model:
     match_target_res: false
 train:
   timestep_type: "weighted"
+```
+
+## FLUX.3 Klein (base)
+
+Not the same model as Flux.2 Klein: different text encoder, different required settings.
+
+- HF path: `black-forest-labs/flux-3-image-klein-base` (gated: accept the terms first). Train on base only; the loader rejects the step-distilled `flux-3-image-klein` and pre-quantized packages.
+- `arch: "flux3"`
+- License: FLUX Kommunity License v1.0. Outputs are commercial only for "Qualifying Users" (under $5M revenue) with content filtering; commercial fine-tuning or distribution needs a paid BFL licence.
+- About 5.5B DiT, Qwen3-VL-4B text encoder, FLUX.2 VAE.
+- Requires `model_kwargs.match_target_res: true` and `timestep_type: "shift"`. The Flux.2 Klein rule (`weighted`, `match_target_res: false`) does NOT apply.
+- One proven style run: unquantized on 1× H100 80 GB at 1024 px, rank 32, lr 1e-4, ~0.74 s/step. The style bound by step ~750 and over-fit after 1000 (training-lessons MF-23): save every 100 steps between 500 and 1000.
+- `ctrl_img` edit samples work with plain-text prompts, but restyle was weak on that run.
+- Deploys on fal: `blackforestlabs/flux-3/klein/base/text-to-image/lora` and `.../base/edit-image/lora` (`scripts/fal/inference.py --base flux3-klein-base`). Scale is uncalibrated; turn prompt expansion off.
+
+```yaml
+model:
+  name_or_path: "black-forest-labs/flux-3-image-klein-base"
+  arch: "flux3"
+  quantize: false
+  quantize_te: false
+  model_kwargs:
+    match_target_res: true
+train:
+  timestep_type: "shift"
+  lr: 0.0001
+sample:
+  guidance_scale: 3.5
+  sample_steps: 28
 ```
 
 ## Z-Image / Z-Image Turbo / Z-Image De-Turbo
@@ -124,15 +153,15 @@ model:
   its safety checker returns black video on a false positive — disable both.
 - Dataset prep: `video-lora-dataset-prep`.
 
-## Krea 2
+## MiniMax-H3-Image
 
-- Style LoRAs: start from `catalog/templates/krea2-style.yaml`, a consensus of
-  12 Krea 2 style runs (rank 32, lr 1.5e-4, 3000 steps, EMA 0.99). It trains on
-  Krea-2-Raw and deploys on Krea-2-Turbo, so judge late checkpoints on Turbo
-  renders, not on the Raw training samples.
-- License: Krea 2 Community License, commercial use only under a revenue cap,
-  with naming and notice rules for distributed LoRAs. The terms, minimum VRAM
-  and fal deploy base are in `catalog/models.json` (`krea2`).
+- `arch: "minimax_h3_image"`, weights `Comfy-Org/MiniMax-H3-Image` (ungated; the official repo is `MiniMaxAI/MiniMax-H3-Image`).
+- **Licence: read before using.** The Community License (2026-11-10) excludes the EU, UK, South Korea and the USA, and any hosted service for third parties needs MiniMax's written authorisation (training-lessons MF-26).
+- Distilled to 6 steps with no CFG; there is no undistilled base. Needs the training adapter (`assistant_lora_path: ostris/minimax_h3_training_adapter/minimax_h3_image_training_adapter_v1.safetensors`) and `network_kwargs.ignore_if_contains: ['adaln_proj']`.
+- Weights ship pre-quantized: `quantize: true`, `qtype: convrot8`, `qtype_te: nvfp4`. Text encoder is Qwen3-VL-32B, so `cache_text_embeddings: true` (caption dropout is then skipped).
+- Sample at guidance 1 and 6 steps. Edit prompts reference inputs as `<Picture 1>`.
+- One proven style run: 2048 px on 1× H100 at ~2.35 s/step. Restyle kept composition well; the trigger text tended to print onto objects (training-lessons MF-25).
+- No fal LoRA endpoint: test LoRAs in ComfyUI or on a pod.
 
 ## HiDream, OmniGen2, Qwen-Image, Wan (video)
 
@@ -155,12 +184,12 @@ Distilled/turbo models compress the sampling trajectory to 4-8 steps. High-frequ
 | User says / dataset has... | Recommend |
 |---|---|
 | "best quality for my character" + non-commercial OK | Flux.2-dev |
-| "best quality for my character" + commercial | Flux.2-Klein-9B base |
-| Style LoRA, **texture-heavy** (paper grain, halftone, woodblock, fabric, etching, brushwork, fine repeating pattern) | Klein 9B base or Chroma — NOT turbo |
+| "best quality for my character" + commercial (outside fal) | Check `catalog/models.json` for commercial bases (e.g. Qwen-Image, Chroma, Z-Image) |
+| Style LoRA, **texture-heavy** (paper grain, halftone, woodblock, fabric, etching, brushwork, fine repeating pattern) | FLUX.3 Klein, Klein 9B base, or Chroma — NOT turbo |
 | Style LoRA, **graphic/flat** (vector-feeling, bold color blocks, clean illustration, modern UI-style) | Z-Image Turbo OK, fast iteration |
 | "fast iteration" with no other constraints | Z-Image Turbo (with caveat above) |
 | "open source" or "community model" | Chroma |
-| "I want to use my LoRA commercially" | Klein 9B or Chroma or Z-Image (any variant) |
+| "I want to use my LoRA file commercially (outside fal)" | Qwen-Image / Qwen-Image-Edit, Chroma, Z-Image, or Klein 4B (Apache 2.0) |
 | "I have a 3090" (24GB) | any with `quantize: true` |
 | "I have an H100" or "Colab Pro+" | any with `quantize: false` |
 
@@ -175,8 +204,10 @@ sample from the base model before committing the run.
 | Model | Text rendering | Edit support | Motion | Prompt adherence | Faces | License | Hosted availability |
 |---|---|---|---|---|---|---|---|
 | Flux.2-dev | strong | — | — | strong | strong | non-commercial | wide |
-| Flux.2-Klein-9B | good | native via ctrl_img | — | good | good | Apache 2.0 | wide |
+| Flux.2-Klein-9B | good | native via ctrl_img | — | good | good | non-commercial (fal outputs OK) | wide |
 | Flux.2-Klein-4B | fair | native via ctrl_img | — | fair | fair | Apache 2.0 | wide |
+| FLUX.3 Klein (base) | — | ctrl_img (weak in one run) | — | good | fair | FLUX Kommunity (commercial only under $5M revenue) | fal (base + distilled LoRA endpoints) |
+| MiniMax-H3-Image | — | ctrl_img `<Picture 1>` (good in one run) | — | fair | fair | excludes US/EU/UK/KR; hosted use needs approval | none (no LoRA endpoint) |
 | Qwen-Image / Qwen-Image-Edit (2511) | strong (best of set) | **purpose-built (Edit)** | — | strong | good | commercial-friendly | wide (note: hosted runtimes often need LoRA strength >1.0) |
 | Z-Image Base | fair | — | — | good | fair | commercial-friendly | moderate |
 | Z-Image Turbo | weak (distilled) | — | — | fair | fair | commercial-friendly | moderate |
@@ -216,4 +247,4 @@ This catches caption-strategy failures (the most common reason a long run fails)
 
 ### Existing repo evidence
 
-The photogram style example in this repo (`config/examples/train_lora_flux2_klein_9b_style.yaml`) is on Klein 9B base, not Turbo, despite being a style LoRA. The dataset features vein patterning, spray/atomized developer marks, halftone, and pooling — all high-frequency detail. The choice is implicit — texture-heavy style → tier-1 base model — and the table above makes it explicit.
+A photogram style LoRA trained with this repo was on Klein 9B base, not Turbo, despite being a style LoRA. The dataset features vein patterning, spray/atomized developer marks, halftone, and pooling — all high-frequency detail. The choice is implicit — texture-heavy style → tier-1 base model — and the table above makes it explicit.

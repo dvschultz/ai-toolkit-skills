@@ -201,7 +201,7 @@ def find_caption_files(root: Path) -> List[Path]:
 
 
 def has_bom(text: str) -> bool:
-    return text.startswith("\ufeff") or text.startswith("\ufffe")
+    return text.startswith("﻿") or text.startswith("￾")
 
 
 def scan_caption(text: str, avoid: Dict[str, List[str]]) -> Dict[str, List[str]]:

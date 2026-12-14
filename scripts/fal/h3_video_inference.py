@@ -39,11 +39,13 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
 
 import fal_client
+
 import requests
 
 ENDPOINT = "minimax/h3/text-to-video/lora"
@@ -162,6 +164,10 @@ def main():
                            args.resolution, args.aspect_ratio, args.expansion,
                            args.seed, args.safety_checker)
             except Exception as e:
+                # A rejected key fails every remaining clip the same way: stop the batch (callers
+                # such as lora-train-app's worker match the 401/403 to abort) instead of logging N failures.
+                if re.search(r"\b(401|403)\b|Unauthorized|Forbidden", str(e)):
+                    raise
                 print(f"  FAILED: {type(e).__name__}: {e}")
                 rows.append((label, i, "FAILED", str(e)[:120])); continue
             vid = (r or {}).get("video") or {}
@@ -173,7 +179,14 @@ def main():
                 print(f"  no video in response: {str(r)[:200]}")
                 rows.append((label, i, "NO_VIDEO", str(r)[:120])); continue
             dest = out / f"{label}_p{i}.mp4"
-            dest.write_bytes(requests.get(url, timeout=300).content)
+            # An expired or failed fal media URL answers with an error page: never save that as a clip.
+            resp = requests.get(url, timeout=300)
+            if not resp.ok or not resp.headers.get("content-type", "video/mp4").startswith(("video/", "application/octet-stream")):
+                print(f"  download failed: HTTP {resp.status_code} {resp.headers.get('content-type', '')}")
+                rows.append((label, i, "NO_VIDEO", f"download HTTP {resp.status_code}")); continue
+            tmp = dest.with_suffix(".mp4.part")
+            tmp.write_bytes(resp.content)
+            tmp.replace(dest)
             mb = dest.stat().st_size / (1 << 20)
             print(f"  saved {dest} ({mb:.1f} MB)")
             rows.append((label, i, "OK", str(dest)))

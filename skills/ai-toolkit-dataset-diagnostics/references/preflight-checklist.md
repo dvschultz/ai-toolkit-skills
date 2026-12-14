@@ -87,7 +87,7 @@ Look for:
 - Captions ending with the wrong trigger word (mismatch with YAML)
 - Captions describing what should be the trigger (style words for style
   LoRAs, identity for character LoRAs, motion verbs for motion LoRAs)
-- BOM characters or unexpected encoding (caption starts with U+FEFF)
+- BOM characters or unexpected encoding (caption starts with `﻿`)
 
 ## 5. Video dataset readability (video LoRA only)
 

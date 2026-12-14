@@ -59,9 +59,10 @@ Every gate, no exceptions:
 Three lines, always, before the user commits to the flow:
 
 - **Money**: "Captioning costs under $1. The GPU rental is the real cost:
-  typically **$3–10 for a full run** (~$0.60–1.80/hr on the 48GB and A100
-  cards, for 2–6 hours; current rates are in `catalog/models.json`). Nothing is billed until you approve the
-  launch, and I'll show you the exact estimate at that gate."
+  typically **$3–15 for a full run** on the cards we recommend (~$0.70–2.20/hr
+  for 2–6 hours; the fastest cards cost up to ~$5.30/hr). That is a rough range: the settings step
+  gives this run's own estimate, and nothing is billed until you approve the
+  launch."
 - **Time**: "Prep (captioning + checks) is ~15–30 minutes of back-and-forth
   now. Training itself is **2–6 hours**, plus 20–60 minutes of model
   download on a first run. Reviewing the results takes a few minutes at the
@@ -125,8 +126,9 @@ This is the only gate where real money starts. Always include, in order:
 
 1. **The number**: "Recommended: (cheapest GPU that fits this model) at
    ~$(rate)/hr — about **$(total) total** for this run, done in ~(hours)h.
-   If the wait matters, (faster card) costs ~(2×rate)/hr and finishes
-   ~1.5–2× sooner — similar total cost." For a first-timer the recommended
+   If the wait matters, (faster card) at ~$(rate)/hr — about $(total),
+   done in ~(hours)h." Quote both cards' totals from the estimates; a faster
+   card usually costs more in total, not the same. For a first-timer the recommended
    default is the **cheapest card that fits the model's VRAM floor** (the
    launch skill has the fit table); offer the faster card as the
    alternative rather than the default.

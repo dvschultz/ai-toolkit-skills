@@ -5,15 +5,16 @@ description: |
   recurring content motif (a single shape, subject, or framing that dominates most
   images) but the user wants the LEARNED STYLE to apply to ANY content at inference.
   Use when: (1) building a style LoRA from a thematically-uniform dataset — e.g.
-  300 collages that are all heart-shaped, all portraits in a painter's series,
-  all packaged-product photos in a brand's catalog, (2) the user states they want the style/texture
+  300 Valentine's Day collages that are all heart-shaped, all portraits in a
+  painter's series, all packaged-product photos in a brand's catalog, all skateboard
+  decks in a graphics archive, (2) the user states they want the style/texture
   to be content-flexible ("I want to say 'dolphin' and get a dolphin in this
   style"), (3) you notice during dataset reconnaissance that the same shape/subject
   appears in >40% of images. The standard rule "describe content, omit style"
   causes shape contamination — the recurring shape becomes part of the trigger.
   Inverted rule: caption the recurring shape/subject EXPLICITLY (so shape becomes
   promptable, not baked) and omit only textures/palette/technique (so those bind
-  to the trigger).
+  to the trigger). Companion to ai-toolkit-lora-config and style-vs-content-caption-auditor.
 author: Claude Code
 version: 1.0.0
 date: 2026-05-06
@@ -143,7 +144,7 @@ change).
 ### Step 3: Write a VLM system prompt with explicit ALWAYS/NEVER lists
 
 Adapt the style-LoRA system prompt in
-`skills/ai-toolkit-lora-config/references/captioning.md` with the
+`.claude/skills/ai-toolkit-lora-config/references/captioning.md` with the
 inverted classification. Two examples in the wild that demonstrate this:
 
 - `extensions_built_in/sd_trainer/...` photogram config: vein patterning is

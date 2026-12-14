@@ -14,6 +14,8 @@ def value_map(inputs, min_in, max_in, min_out, max_out):
 
 
 def flush(garbage_collect=True):
+    # Fork patch: keep gc.collect() on by default, as before upstream 91d8eef.
+    # The bare flush() calls (after deleting models, after an OOM step) rely on it.
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
     # if is mps, also clear the mps cache

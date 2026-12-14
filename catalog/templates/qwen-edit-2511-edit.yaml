@@ -1,0 +1,87 @@
+# Qwen-Image-Edit 2511 paired edit LoRA: recipe from Remembering and Stop Making Sense
+# paired Qwen-Edit-2511 runs. Full precision transformer with 8-bit text encoder on 80 GB
+# (or flip quantize: true on the config card for 48 GB), rank 32, lr 1e-4, 3000 steps,
+# saves every 250, EMA off.
+#
+# Requires paired control images (`control_path: control`, a single string — never a YAML
+# list) and a `ctrl_img` on every sample entry (missing `ctrl_img` crashes step 0).
+# On Qwen-Edit, use an invented/neutral trigger rather than a real-word anchor that pulls
+# in the base model's own concept; deploy on fal `qwen-edit-2511` (sweep strength ~1.0-1.4).
+#
+# {{...}} values are this run's own. Every other value is the recipe: a config
+# that departs from one needs a reason, and the config card lists each departure.
+job: extension
+config:
+  name: "{{run_name}}"
+  process:
+    - type: "diffusion_trainer"
+      training_folder: "output"
+      device: cuda:0
+      trigger_word: "{{trigger}}"
+      network:
+        type: "lora"
+        linear: 32
+        linear_alpha: 32
+      save:
+        dtype: bf16
+        save_every: 250
+        max_step_saves_to_keep: 100
+        save_format: "diffusers"
+        push_to_hub: false
+      datasets:
+        # workspace-relative in this app: dataset and control (single string, never a list)
+        - folder_path: "{{dataset_path}}"
+          control_path: "{{control_path}}"
+          caption_ext: "txt"
+          caption_dropout_rate: 0.0
+          cache_latents_to_disk: false
+          resolution: [512, 768, 1024]
+      train:
+        batch_size: 1
+        steps: 3000
+        gradient_accumulation: 1
+        train_unet: true
+        train_text_encoder: false
+        gradient_checkpointing: true
+        noise_scheduler: "flowmatch"
+        timestep_type: "weighted"
+        optimizer: "adamw8bit"
+        cache_text_embeddings: true
+        lr: 1.0e-4
+        ema_config:
+          use_ema: false
+        dtype: bf16
+      logging:
+        log_every: 10
+        # writes output/<run>/loss_log.db, which the app reads
+        use_ui_logger: true
+      model:
+        name_or_path: "Qwen/Qwen-Image-Edit-2511"
+        arch: "qwen_image_edit_plus"
+        quantize: false
+        qtype: "qfloat8"
+        quantize_te: true
+        qtype_te: "qfloat8"
+        low_vram: false
+        model_kwargs:
+          match_target_res: true
+      sample:
+        sampler: "flowmatch"
+        sample_every: 250
+        width: 1024
+        height: 1024
+        # every sample needs a ctrl_img (workspace-relative, e.g. control/01.png);
+        # include at least one untriggered edit baseline to check for bleed
+        samples:
+          - prompt: "{{sample_prompt}}"
+            ctrl_img: "{{sample_ctrl_img}}"
+          - prompt: "{{baseline_prompt}}"
+            ctrl_img: "{{sample_ctrl_img}}"
+        neg: ""
+        seed: 42
+        walk_seed: true
+        guidance_scale: 4
+        sample_steps: 25
+meta:
+  name: "{{run_name}}"
+  version: "1.0"

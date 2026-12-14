@@ -168,14 +168,6 @@ detect:
 - **Composition leakage** — if every caption describes "centered on
   white", that's leakage of composition into the trigger, but
   individual captions look fine.
-- **Uncaptioned in-image text** — the grep sees captions, not images, so
-  it can't tell that an image HAS legible text (sign/screen/banner) the
-  caption failed to transcribe. That omission bakes text into the trigger
-  and the LoRA leaks gibberish text on prompts that never asked. When
-  spot-checking, open the images too: any legible diegetic text must be
-  transcribed in its caption (keeps text generation promptable); accidental
-  watermarks/subtitles must be cropped OUT of the image, not captioned.
-  See `ai-toolkit-gemini-captioner` §3b.
 
 For these, manual spot-checking of 5-10 random captions complements
 the audit. The skill's output prints sample captions — eyeball them.

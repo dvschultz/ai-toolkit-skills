@@ -94,7 +94,7 @@ describe → promptable, omit → automatic/baked.
 - **Do NOT tell the captioner "no text / don't transcribe text."** That is the
   classic bug: the image keeps its letters but the caption hides them, so the
   model learns text is part of the unconditioned style and dumps gibberish onto
-  scenes that never asked (one project: signage images captioned text-blanked →
+  scenes that never asked (ed-society: signage images captioned text-blanked →
   the deployed model leaked garbled letters on any "display/sign" prompt).
 - **Accidental text** (watermarks, source subtitles/captions, logos, UI chrome)
   → **crop/inpaint it OUT of the image**; never caption it. Never wanted, baked

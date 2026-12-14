@@ -141,7 +141,7 @@ Pick the captioner mode based on what kind of LoRA this is. Route to
 | Motion LoRA (binding a transformation/morph to the trigger) | **motion-first-frame** | Caption only the first frame as a static image. Avoids Gemini describing the motion you want to bind to the trigger |
 | Subject + motion already known per source video | **filename-template** | Deterministic mapping from `<descriptor>_chunk_NNN.mp4` → caption text. No Gemini call. Use when you've already split a small set of source videos with known content |
 | Style LoRA on video data (every clip shares an aesthetic) | **style** captioner adapted for video — typically caption the first frame, or use the LTX-2 video captioner for full-clip context | Styles can usually be captured from the first frame; full-video captioning only matters if temporal style elements differ |
-| Generic content captioning with audio | LTX-2 video captioner (`scripts/caption_videos_gemini.py --config config/examples/caption_videos_ltx2.yaml`) — supports `use_audio: true`, hybrid keyframe extraction | Use when motion isn't the trigger and you want rich content descriptions |
+| Generic content captioning with audio | LTX-2 video captioner (uses `config/examples/caption_videos_ltx2.yaml`) — supports `use_audio: true`, hybrid keyframe extraction | Use when motion isn't the trigger and you want rich content descriptions |
 
 For **motion LoRAs specifically**: caption the FIRST FRAME ONLY. The first
 frame shows the "before" state — the subject we want to vary at inference.

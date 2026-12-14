@@ -17,7 +17,7 @@ description: >
 # AI Toolkit remote monitor (RunPod)
 
 Follow a live run and drive the review loop. Everything runs from the Mac
-CLI via `scripts/remote/cli.py`, run from the repo root. This skill assumes
+CLI via `scripts/remote/cli.py` in `~/repos/ai-toolkit`. This skill assumes
 the run is already launched (see `ai-toolkit-remote-launch`).
 
 The whole pipeline is re-entrant from `runs/<run>/manifest.json` + the
@@ -27,7 +27,7 @@ name — start with `attach`.
 ## Re-attach first (fresh session)
 
 ```bash
-cd "$(git rev-parse --show-toplevel)"   # the repo root
+cd ~/repos/ai-toolkit
 python scripts/remote/cli.py attach <run>     # rebuild watcher state from manifest + API
 ```
 

@@ -17,8 +17,8 @@ description: >
 # AI Toolkit remote launch (RunPod)
 
 Kick off a LoRA training run on a RunPod Secure Cloud pod. Everything runs
-from your machine via `scripts/remote/cli.py` in **this repo** (run from the
-repo root); the pod runs the pinned `ostris/aitoolkit` image.
+from the Mac CLI via `scripts/remote/cli.py` in the **ai-toolkit repo**
+(`~/repos/ai-toolkit`); the pod runs the pinned `ostris/aitoolkit` image.
 
 This skill covers **launch only**: validate the config, provision a pod,
 sync the dataset + config up, and start training under the cost-safe
@@ -43,7 +43,7 @@ launch a config you haven't validated locally.
 ## The launch sequence
 
 ```bash
-cd "$(git rev-parse --show-toplevel)"   # the repo root
+cd ~/repos/ai-toolkit
 
 # 1. Preflight — free, no network. Validates YAML + dataset, rewrites all
 #    local paths to pod paths, writes runs/<run>/remote_config.yaml.
@@ -95,43 +95,38 @@ let them pick. For a first-time trainer, recommend the cheapest card that
 fits the model's VRAM floor; honor a known speed-over-price preference
 (e.g. from memory) when the user has one. Offer roughly:
 
-Current Secure Cloud rates, with the date each was read, are in
-`catalog/models.json` (`gpus`) and `catalog/SOURCES.md`. Quote those, not the
-rough figures below, and re-check RunPod's console when they are old.
-
-- **Fastest** — `H100` (SXM, 80G, ~$3.99/hr), `H100 NVL` (94G), or `H200`
-  (141G, ~$5.29/hr). ~1.5–2× A100 training throughput.
-- **Balanced** — `A100` (80G, ~$1.79/hr) / `A100 SXM` (~$1.79/hr).
-- **Cheapest 80GB+** — `MAXQ` (RTX PRO 6000 Blackwell Max-Q, 96G). The
-  slowest of these. Its Secure rate is not published; the catalog uses the
-  RTX PRO 6000 rate ($2.49/hr) as an upper bound, so check the console.
+- **Fastest** — `H100` (SXM, 80G, ~$3.29/hr), `H100 NVL` (94G, ~$3.19/hr),
+  or `H200` (141G, ~$3.79/hr). ~1.5–2× A100 training throughput.
+- **Balanced** — `A100` (80G, ~$1.39/hr) / `A100 SXM` (~$1.49/hr).
+- **Cheapest** — `MAXQ` (RTX PRO 6000 Blackwell, 96G, ~$0.50/hr) — cheapest
+  80GB+ card, but the slowest of these.
 
 Cost is ~neutral for a fixed run (a faster GPU finishes in fewer hours), so
 speed is usually the better axis. Always pass `--gpu-fallback` to a
 same-tier alternate since any single type is frequently out of stock — e.g.
 `--gpu H100 --gpu-fallback "H100 NVL" --gpu-fallback "H100 PCIE" --gpu-fallback "A100"`.
 
-| GPU (alias) | VRAM | Secure $/hr (catalog, read 2026-11-04) | speed tier |
+| GPU (alias) | VRAM | Secure $/hr | speed tier |
 |---|---|---|---|
-| `H200` | 141G | ~5.29 | fastest |
-| `H100` (SXM) | 80G | ~3.99 | fastest |
-| `H100 NVL` | 94G | not in catalog | fastest |
-| `A100 SXM` | 80G | ~1.79 | balanced |
-| `A100` (PCIe) | 80G | ~1.79 | balanced |
-| `MAXQ` | 96G | ≤2.49 (placeholder) | cheapest 80GB+ (slowest) |
+| `H200` | 141G | ~3.79 | fastest |
+| `H100` (SXM) | 80G | ~3.29 | fastest |
+| `H100 NVL` | 94G | ~3.19 | fastest |
+| `A100 SXM` | 80G | ~1.49 | balanced |
+| `A100` (PCIe) | 80G | ~1.39 | balanced |
+| `MAXQ` | 96G | ~0.50 | cheapest (slowest) |
 
 Full alias list in `scripts/remote/pod.py` (`H100`, `H100 NVL`, `H200`,
 `A100`, `A100 SXM`, `MAXQ`, `PRO 6000`, `A6000`, `RTX 6000 ADA`, `L40`,
 `L40S`, `4090`, `5090`, ...); unknown names pass through as exact RunPod ids.
-A 2500-step Klein run on an H100 usually costs about the same as on a slower
-card, and finishes sooner.
+A faster card finishes sooner but usually costs more in total: compare the
+estimates per card rather than assuming the totals come out similar.
 
 ### Fit the GPU to the model's VRAM need (don't over-provision)
 
 Pick the smallest VRAM tier that clears the model's floor at the chosen
 precision, THEN apply the speed preference within tiers that fit. Forcing
 80GB+ on a model that trains fine in 48GB wastes money and often *speed* —
-the 48GB cards (A6000 ~$0.59, RTX 6000 Ada ~$0.99, L40S ~$1.09) are
+the 48GB cards (A6000 ~$0.49, RTX 6000 Ada ~$0.77, L40/L40S ~$0.82) are
 cheaper and can be faster than MaxQ. Conversely, never recommend a card
 below the floor — it OOMs before step 1.
 
@@ -225,8 +220,8 @@ sleep cannot leave a pod billing.** This was live-validated 2026-06-10.
 The backstop only limits damage if it's near the real run length: estimate
 wall-clock (steps × s/step for the model+GPU, plus up to 1h warming) and set
 `--max-hours` to ~2× that estimate. A crashed-then-abandoned pod bills the
-full GPU rate until this timer fires — 24h of H100 is ~$96, a right-sized
-6h cap is ~$24. This matters most for a first-time trainer who won't
+full GPU rate until this timer fires — 24h of H100 is ~$80, a right-sized
+6h cap is ~$20. This matters most for a first-time trainer who won't
 recognize a crash or know to tear down. Short runs: `--max-hours 2
 --max-grace 240`.
 

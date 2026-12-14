@@ -1,0 +1,87 @@
+# FLUX.3 Klein (base) style LoRA: the recipe of 20 style runs (2026-11-10 to 11-28) over
+# 11 datasets, 9 of them shipped. Unquantized, 1024 px, batch 1, lr 1e-4, rank 64.
+# NOT FLUX.2 Klein: this base needs match_target_res: true and timestep_type: shift.
+# The look shows by step 250, and a judge finds a fine-texture peak near 750, but no
+# shipped pick came before step 1250: 1250 (5), 2000, 2500, 3000 (2). So the run goes
+# to 3000, saves every 125 and keeps every save, and the pick reviews 1250-3000 on fal
+# renders at strength 1.2-1.6 (training samples at 1.0 under-read the look). Rank 64
+# beat rank 32 in all 4 side-by-side runs (training-lessons MF-22, MF-23, MF-24).
+#
+# {{...}} values are this run's own. Every other value is the recipe: a config
+# that departs from one needs a reason, and the config card lists each departure.
+job: extension
+config:
+  name: "{{run_name}}"
+  process:
+    - type: "sd_trainer"
+      training_folder: "output"
+      device: cuda:0
+      trigger_word: "{{trigger}}"
+      network:
+        type: "lora"
+        linear: 64
+        linear_alpha: 64
+      save:
+        dtype: float16
+        save_every: 125
+        # keep every save: on this base the best checkpoint is early, not the last
+        max_step_saves_to_keep: 100
+        push_to_hub: false
+      datasets:
+        # workspace-relative in this app: dataset
+        - folder_path: "{{dataset_path}}"
+          caption_ext: "txt"
+          caption_dropout_rate: 0.05
+          shuffle_tokens: false
+          cache_latents_to_disk: true
+          resolution: [1024]
+      train:
+        batch_size: 1
+        steps: 3000
+        gradient_accumulation_steps: 1
+        train_unet: true
+        train_text_encoder: false
+        gradient_checkpointing: true
+        noise_scheduler: "flowmatch"
+        # shift, not FLUX.2 Klein's weighted
+        timestep_type: "shift"
+        optimizer: "adamw8bit"
+        lr: 1.0e-4
+        diff_output_preservation: false
+        ema_config:
+          use_ema: false
+        dtype: bf16
+      logging:
+        log_every: 10
+        # writes output/<run>/loss_log.db, which the app reads
+        use_ui_logger: true
+      model:
+        # gated on Hugging Face: the training token's account must accept the terms
+        name_or_path: "black-forest-labs/flux-3-image-klein-base"
+        arch: "flux3"
+        # full precision in every proven run: about 27-28 GB at 1024 px (a 40 GB A100 finished
+        # a 3000-step run); 8-bit is untested past short tests
+        quantize: false
+        quantize_te: false
+        low_vram: false
+        model_kwargs:
+          # true on FLUX.3 (FLUX.2 Klein uses false)
+          match_target_res: true
+      sample:
+        sampler: "flowmatch"
+        sample_every: 250
+        width: 1024
+        height: 1024
+        # one prompt per dream or stress prompt, the trigger at the end as in the
+        # captions, plus a few without it as baselines for bleed
+        samples:
+          - prompt: "{{sample_prompt}}, [trigger]"
+          - prompt: "{{baseline_prompt}}"
+        neg: ""
+        seed: 42
+        walk_seed: true
+        guidance_scale: 3.5
+        sample_steps: 28
+meta:
+  name: "{{run_name}}"
+  version: "1.0"

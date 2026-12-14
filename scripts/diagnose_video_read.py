@@ -10,7 +10,7 @@ progress — it surfaces exactly which video is the problem.
 
 Usage:
 
-    python scripts/diagnose_video_read.py --dataset /path/to/dataset
+    python scripts/diagnose_video_read.py --dataset /Volumes/X902/gra-rocks/output-v2
 
     # warn threshold for slow reads (default 2.0s)
     python scripts/diagnose_video_read.py --dataset /path --slow-threshold 5.0
@@ -100,8 +100,8 @@ def main():
     if slow_count > 0:
         print(f"\nMany slow reads suggest external-drive IO bottleneck.")
         print(f"Consider copying the dataset to local SSD before captioning:")
-        print(f"  mkdir -p /path/to/internal-disk/dataset")
-        print(f"  cp {root}/*.mp4 /path/to/internal-disk/dataset/")
+        print(f"  mkdir -p ~/Desktop/dataset-local")
+        print(f"  cp {root}/*.mp4 ~/Desktop/dataset-local/")
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@ Usage:
 
     export GEMINI_API_KEY="..."
     python scripts/diagnose_caption_pipeline.py \\
-        --dataset /path/to/dataset
+        --dataset /Volumes/X902/gra-rocks/output-v2
 
     # specific file instead of "first one in folder"
     python scripts/diagnose_caption_pipeline.py \\
@@ -29,14 +29,6 @@ import os
 import sys
 import time
 from pathlib import Path
-
-# Load GEMINI_API_KEY from the repo-root .env if python-dotenv is installed
-# (same pattern as scripts/fal/*). Exported variables take precedence.
-try:
-    from dotenv import load_dotenv
-    load_dotenv(Path(__file__).resolve().parents[1] / ".env")
-except ImportError:
-    pass
 
 import cv2
 from google import genai

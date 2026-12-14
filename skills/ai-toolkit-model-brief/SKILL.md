@@ -129,9 +129,6 @@ bleed is acceptable, and which checkpoint wins at Stage 6.
 Also always capture two constraints (one question each, if unknown):
 **commercial use?** and **where will you run it?** (fal / titles.xyz /
 local ComfyUI / don't know yet — an unhosted arch can only run locally).
-For the commercial-use answer, check the candidate model's
-`license.commercial` in `catalog/models.json` (`true`, `false`, or a
-condition to read in its `summary`).
 
 ## Step 4 — Reality-check against the dataset
 

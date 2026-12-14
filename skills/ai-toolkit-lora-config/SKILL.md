@@ -80,7 +80,6 @@ Use the appropriate reference YAML as a skeleton. Don't write configs from scrat
 
 - Character: `config/examples/train_lora_flux2_character_24gb.yaml`
 - Style: `config/examples/train_lora_zimage_turbo_style.yaml`
-- Style, texture-heavy on Klein 9B: `config/examples/train_lora_flux2_klein_9b_style.yaml`
 - Combined (two datasets): `config/examples/train_lora_flux2_character_24gb.yaml` (the two-dataset structure)
 
 Every config needs:

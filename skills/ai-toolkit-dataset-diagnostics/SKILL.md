@@ -451,7 +451,7 @@ find /your/dataset/path -name '*cache*' -type d
 ls /your/repo/output/<job_name>/
 
 # Delete and retrain
-rm -rf -- "<cache_dir>"   # each cache folder found above
+rm -rf /path/to/cache_dirs
 ```
 
 ### Cause C: captions described what should be the trigger

@@ -37,7 +37,8 @@ USAGE
         --out output/<run>/register_dataset.json \
         /path/to/dataset/*.png
 
-    # pairwise A/B when absolute scores saturate
+    # pairwise A/B when absolute scores saturate (see the memory note
+    # ab_style_judge_saturates_switch_to_detail_metric)
     python scripts/register_judge_gemini.py --refs ... --register ... \
         --pairwise a.png:b.png c.png:d.png
 
@@ -50,15 +51,6 @@ import os
 import sys
 import time
 from collections import Counter
-from pathlib import Path
-
-# Load GEMINI_API_KEY from the repo-root .env if python-dotenv is installed
-# (same pattern as scripts/fal/*). Exported variables take precedence.
-try:
-    from dotenv import load_dotenv
-    load_dotenv(Path(__file__).resolve().parents[1] / ".env")
-except ImportError:
-    pass
 
 from google import genai
 from google.genai import types
